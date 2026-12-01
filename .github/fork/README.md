@@ -68,15 +68,19 @@ release + 1) before that version exists as a release. That value is recorded as
 `ignored_nightly_marketing_version` and is not the app version. The fork's own `nightly`
 tag is not consulted.
 
-As of 2026-11-09, upstream release [v1.0.6](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.6)
-is commit `199d9d1` with `metadata.json` `{"version":"1.0.6","build":58}`. The nightly
-tag points at `5a85706` ("Allow connecting to this Mac"), its annotation is `59`, and its
-metadata is `{"version":"1.0.7","build":59}`. `1.0.7` is not a release.
+As of 2026-12-01, upstream release [v1.0.11](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.11)
+is commit `d759656` with `metadata.json` `{"version":"1.0.11","build":81}`. The nightly
+tag points at `4ca2b610` ("Fix the Dock appearing over full screen sessions on macOS"),
+its annotation is `82`, and its metadata is `{"version":"1.0.12","build":82}`. `1.0.12`
+is not a release. An older tree such as `5a85706` no longer contains the current nightly,
+so it stays on the newest release that is an ancestor, [v1.0.6](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.6) (`199d9d1`, build `58`).
 
 | Integrated upstream commit | Marketing version | Build | Display |
 | --- | --- | --- | --- |
 | `199d9d1` (v1.0.6) | 1.0.6 | 58 | 1.0.6 (58) |
-| `5a85706` (unreleased nightly) | 1.0.6 | 59 | 1.0.6 (59) |
+| `5a85706` (older than later releases) | 1.0.6 | 58 | 1.0.6 (58) |
+| `d759656` (v1.0.11) | 1.0.11 | 81 | 1.0.11 (81) |
+| `4ca2b610` (unreleased nightly) | 1.0.11 | 82 | 1.0.11 (82) |
 
 The candidate artifact's `metadata.json` keeps upstream's `version` and `build` fields and
 adds the commit and the source of each number. `resolve-version-test.sh` runs in the
