@@ -1,0 +1,2141 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Can’t find “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعذر العثور على \"%@\"."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не може да се намери „%@“."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” খুঁজে পাওয়া যাচ্ছে না।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot trobar “%@”."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nelze najít."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan ikke finde “%@”."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht gefunden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν είναι δυνατή η εύρεση του «%@»."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra “%@”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra “%@”."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kohdetta “%@” ei löydy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de trouver « %@ »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de trouver « %@ »."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” શોધી શકાતું નથી."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן למצוא את ״%@״."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” नहीं मिल सका।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nije moguće pronaći „%@“."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem található a következő: „%@”."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menemukan “%@”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile trovare “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”が見つかりません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» табылмады."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ಅನ್ನು ಹುಡುಕಲು ಸಾಧ್ಯವಿಲ್ಲ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’을(를) 찾을 수 없습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepavyksta rasti „%@”."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ കണ്ടെത്താനാകില്ല."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ सापडत नाही."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menemui “%@”."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finner ikke «%@»."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan '%@' niet vinden."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ମିଳୁନାହିଁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ਨਹੀਂ ਲੱਭਿਆ ਜਾ ਸਕਦਾ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można znaleźć „%@”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível encontrar “%@”."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível encontrar “%@”."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu se poate găsi „%@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удается найти «%@»."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie je možné nájsť „%@“."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strežnika »%@« ni mogoče najti."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det går inte att hitta “%@”."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”-ஐக் கண்டறிய முடியவில்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” కనుగొనబడలేదు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบ “%@”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bulunamıyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдається знайти «%@»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“⁨%@⁩” نہیں مل رہا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể tìm thấy “%@”."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「%@」。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「%@」。"
+          }
+        }
+      }
+    },
+    "File transfers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل الملفات"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прехвърляне на файлове"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফাইল ট্রান্সফার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferències d’arxius"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přenosy souborů"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filoverførsler"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiübertragungen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μεταφορές αρχείων"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferencias de archivos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferencias de archivos"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiedostonsiirrot"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferts de fichiers"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferts de fichiers"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ફાઇલ ટ્રાંસફર"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברות קבצים"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइल ट्रांसफ़र"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prijenosi datoteka"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fájlátvitelek"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer file"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasferimenti file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル転送"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл тасымалдау"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಫೈಲ್ ವರ್ಗಾವಣೆಗಳು"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 전송"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failų perdavimai"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ഫയൽ ട്രാൻസ്ഫറുകൾ"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फाइल ट्रान्सफर"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemindahan fail"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filoverføringer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestandsoverdrachten"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଫାଇଲ୍ ଟ୍ରାନ୍ସଫର୍"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਫ਼ਾਈਲ ਟ੍ਰਾਂਸਫ਼ਰ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesyłanie plików"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferências de arquivos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferências de ficheiros"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferuri de fișiere"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передача файлов"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenosy súborov"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenosi datotek"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filöverföringar"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கோப்புப் பரிமாற்றங்கள்"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఫైల్ బదిలీలు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การถ่ายโอนไฟล์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya aktarımları"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передавання файлів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فائل کی منتقلی"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Truyền tệp"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳送"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件传输"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳送"
+          }
+        }
+      }
+    },
+    "Files…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملفات…"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлове…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফাইল…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arxius…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filer…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien …"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αρχεία…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiedostot…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers…"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ફાઇલો…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבצים…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ाइलें…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datoteke…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fájlok…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル…"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлдар…"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಫೈಲ್‌ಗಳು…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일…"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failai…"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ഫയലുകൾ…"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फाइल्स…"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fail…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filer…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden…"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଫାଇଲ୍‌ଗୁଡ଼ିକ…"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਫ਼ਾਈਲਾਂ…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficheiros…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fișiere…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súbory…"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datoteke…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filer…"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கோப்புகள்…"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఫైల్‌లు…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyalar…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فائلیں…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案…"
+          }
+        }
+      }
+    },
+    "Folder…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجلد…"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফোল্ডার…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner …"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Φάκελος…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kansio…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier…"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ફોલ્ડર…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תיקייה…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोल्डर…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappa…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダ…"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қалта…"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಫೋಲ್ಡರ್…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더…"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplankas…"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ഫോൾഡർ…"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फोल्डर…"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map…"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଫୋଲ୍ଡର୍…"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਫ਼ੋਲਡਰ…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosar…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priečinok…"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapp…"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கோப்புறை…"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఫోల్డర్…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟลเดอร์…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فولڈر…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案夾…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案夾…"
+          }
+        }
+      }
+    },
+    "Open Screen Sharing is **free and open-source software**, and is also available for Mac and iOS. If you run into a problem or have an idea, I’d welcome bug reports and suggestions, and you’re also welcome to contribute directly." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **برنامج حر ومفتوح المصدر**، ويتوفر أيضًا لأجهزة Mac وiOS. إذا واجهت مشكلة أو كانت لديك فكرة، فيسعدني تلقي تقارير الأخطاء والاقتراحات، كما يُرحَّب بمساهمتك المباشرة أيضًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing е **свободен софтуер с отворен код** и се предлага също за Mac и iOS. Ако срещнете проблем или имате идея, ще се радвам на сигнали за грешки и предложения, а сте добре дошли и да допринесете директно."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing একটি **মুক্ত ও ওপেন সোর্স সফটওয়্যার**, এবং এটি Mac ও iOS-এর জন্যও পাওয়া যায়। কোনো সমস্যায় পড়লে বা কোনো আইডিয়া থাকলে, বাগ রিপোর্ট ও পরামর্শ পেলে আমি খুশি হব, আর আপনি চাইলে সরাসরি অবদানও রাখতে পারেন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing és **programari lliure i de codi obert**, i també està disponible per a Mac i iOS. Si trobes algun problema o tens alguna idea, m’agradarà rebre informes d’errors i suggeriments, i també pots contribuir-hi directament."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing je **svobodný a otevřený software** a je k dispozici také pro Mac a iOS. Pokud narazíte na problém nebo máte nápad, uvítám hlášení chyb i návrhy a klidně můžete přispět i přímo."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing er **fri og open source-software** og findes også til Mac og iOS. Hvis du støder på et problem eller har en idé, vil jeg sætte pris på fejlrapporter og forslag, og du er også velkommen til at bidrage direkte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ist **freie und quelloffene Software** und auch für Mac und iOS verfügbar. Wenn du auf ein Problem stößt oder eine Idee hast, freue ich mich über Fehlerberichte und Vorschläge, und du kannst auch gerne direkt etwas beitragen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Open Screen Sharing είναι **ελεύθερο λογισμικό ανοιχτού κώδικα** και είναι επίσης διαθέσιμο για Mac και iOS. Αν αντιμετωπίσετε κάποιο πρόβλημα ή έχετε μια ιδέα, θα χαρώ να λάβω αναφορές σφαλμάτων και προτάσεις, ενώ μπορείτε επίσης να συνεισφέρετε απευθείας."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing es **software libre y de código abierto**, y también está disponible para Mac y iOS. Si encuentras algún problema o tienes una idea, me encantaría recibir informes de errores y sugerencias, y también puedes contribuir directamente."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing es **software libre y de código abierto**, y también está disponible para Mac y iOS. Si encuentras algún problema o tienes una idea, me encantaría recibir reportes de errores y sugerencias, y también puedes contribuir directamente."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing on **vapaa ja avoimen lähdekoodin ohjelmisto**, ja se on saatavilla myös Macille ja iOS:lle. Jos kohtaat ongelman tai sinulla on idea, otan mielelläni vastaan virheraportteja ja ehdotuksia, ja voit myös osallistua kehitykseen suoraan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing est un **logiciel libre et open source**, également disponible pour Mac et iOS. Si vous rencontrez un problème ou avez une idée, j’accueillerai volontiers vos signalements de bugs et vos suggestions, et vous pouvez aussi contribuer directement."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing est un **logiciel libre et à code source ouvert**, également offert pour Mac et iOS. Si vous rencontrez un problème ou avez une idée, j’accueillerai volontiers vos rapports de bogues et vos suggestions, et vous pouvez aussi contribuer directement."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **મુક્ત અને ઓપન સોર્સ સૉફ્ટવેર** છે, અને તે Mac અને iOS માટે પણ ઉપલબ્ધ છે. જો તમને કોઈ સમસ્યા આવે અથવા કોઈ વિચાર હોય, તો બગ રિપોર્ટ અને સૂચનો મળવાથી મને આનંદ થશે, અને તમે સીધું યોગદાન પણ આપી શકો છો."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing היא **תוכנה חופשית וקוד פתוח**, וזמינה גם ל-Mac ול-iOS. אם נתקלים בבעיה או שיש רעיון, אשמח לקבל דיווחי באגים והצעות, ואפשר גם לתרום ישירות."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing एक **मुक्त और ओपन सोर्स सॉफ़्टवेयर** है, और यह Mac और iOS के लिए भी उपलब्ध है। अगर आपको कोई समस्या आती है या आपके पास कोई आइडिया है, तो मुझे बग रिपोर्ट और सुझाव पाकर खुशी होगी, और आप सीधे योगदान भी दे सकते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing je **slobodni softver otvorenog koda**, a dostupan je i za Mac i iOS. Ako naiđete na problem ili imate ideju, rado ću primiti prijave pogrešaka i prijedloge, a možete i izravno pridonijeti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Open Screen Sharing **szabad és nyílt forráskódú szoftver**, amely Macre és iOS-re is elérhető. Ha problémába ütközik, vagy ötlete van, szívesen fogadom a hibajelentéseket és a javaslatokat, és közvetlenül is hozzájárulhat a fejlesztéshez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing adalah **perangkat lunak bebas dan sumber terbuka**, dan juga tersedia untuk Mac dan iOS. Jika Anda mengalami masalah atau punya ide, saya dengan senang hati menerima laporan bug dan saran, dan Anda juga dipersilakan untuk berkontribusi secara langsung."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing è **software libero e open source**, ed è disponibile anche per Mac e iOS. Se riscontri un problema o hai un’idea, sarei felice di ricevere segnalazioni di bug e suggerimenti, e puoi anche contribuire direttamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharingは**フリーかつオープンソースのソフトウェア**で、Mac版とiOS版も提供しています。問題が発生した場合やアイデアがある場合は、バグ報告や提案をお寄せいただけるとうれしいです。開発に直接コントリビュートしていただくことも歓迎します。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing — **еркін әрі ашық бастапқы кодты бағдарламалық жасақтама**, ол Mac және iOS үшін де қолжетімді. Егер мәселеге тап болсаңыз немесе идеяңыз болса, қате туралы есептер мен ұсыныстарды қуана қабылдаймын, сондай-ақ тікелей үлес қосуыңызға да болады."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **ಮುಕ್ತ ಮತ್ತು ಓಪನ್ ಸೋರ್ಸ್ ಸಾಫ್ಟ್‌ವೇರ್** ಆಗಿದ್ದು, Mac ಮತ್ತು iOSಗೂ ಲಭ್ಯವಿದೆ. ನಿಮಗೆ ಏನಾದರೂ ಸಮಸ್ಯೆ ಎದುರಾದರೆ ಅಥವಾ ಯಾವುದಾದರೂ ಐಡಿಯಾ ಇದ್ದರೆ, ಬಗ್ ವರದಿಗಳು ಮತ್ತು ಸಲಹೆಗಳನ್ನು ಸ್ವೀಕರಿಸಲು ನನಗೆ ಸಂತೋಷವಾಗುತ್ತದೆ, ಮತ್ತು ನೀವು ನೇರವಾಗಿ ಕೊಡುಗೆ ನೀಡಲೂ ಸ್ವಾಗತ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing은 **자유-오픈 소스 소프트웨어**이며, Mac 및 iOS용으로도 제공됩니다. 문제가 발생하거나 아이디어가 있다면 버그 리포트와 제안을 보내 주시면 감사하겠습니다. 직접 기여해 주시는 것도 환영합니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Open Screen Sharing“ yra **laisvoji ir atvirojo kodo programinė įranga**, ji taip pat prieinama „Mac“ ir „iOS“ įrenginiams. Jei susidūrėte su problema ar turite idėją, mielai priimsiu pranešimus apie klaidas ir pasiūlymus, taip pat kviečiu prisidėti tiesiogiai."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **സ്വതന്ത്ര ഓപ്പൺ സോഴ്സ് സോഫ്റ്റ്‌വെയറാണ്**, ഇത് Mac-നും iOS-നും ലഭ്യമാണ്. എന്തെങ്കിലും പ്രശ്നം നേരിട്ടാലോ ആശയമുണ്ടെങ്കിലോ, ബഗ് റിപ്പോർട്ടുകളും നിർദ്ദേശങ്ങളും സ്വീകരിക്കാൻ എനിക്ക് സന്തോഷമേയുള്ളൂ, നിങ്ങൾക്ക് നേരിട്ട് സംഭാവന ചെയ്യാനും സ്വാഗതം."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing हे **मुक्त आणि ओपन सोर्स सॉफ्टवेअर** आहे, आणि ते Mac आणि iOS साठीही उपलब्ध आहे. तुम्हाला एखादी समस्या आली किंवा एखादी कल्पना असेल, तर बग रिपोर्ट आणि सूचना मिळाल्यास मला आनंद होईल, आणि तुम्ही थेट योगदानही देऊ शकता."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ialah **perisian bebas dan sumber terbuka**, dan turut tersedia untuk Mac dan iOS. Jika anda menghadapi masalah atau mempunyai idea, saya mengalu-alukan laporan pepijat dan cadangan, dan anda juga dialu-alukan untuk menyumbang secara langsung."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing er **fri programvare med åpen kildekode** og finnes også for Mac og iOS. Hvis du støter på et problem eller har en idé, setter jeg stor pris på feilrapporter og forslag, og du er også velkommen til å bidra direkte."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing is **vrije en opensourcesoftware** en is ook beschikbaar voor Mac en iOS. Als je tegen een probleem aanloopt of een idee hebt, ontvang ik graag bugmeldingen en suggesties, en je bent ook welkom om direct bij te dragen."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ଏକ **ମୁକ୍ତ ଓ ଓପନ୍ ସୋର୍ସ୍ ସଫ୍ଟୱେର୍**, ଏବଂ ଏହା Mac ଓ iOS ପାଇଁ ମଧ୍ୟ ଉପଲବ୍ଧ। ଯଦି ଆପଣ କୌଣସି ସମସ୍ୟାର ସମ୍ମୁଖୀନ ହୁଅନ୍ତି କିମ୍ବା ଆପଣଙ୍କର କୌଣସି ଧାରଣା ଅଛି, ତେବେ ବଗ୍ ରିପୋର୍ଟ ଓ ପରାମର୍ଶ ପାଇଲେ ମୁଁ ଖୁସି ହେବି, ଏବଂ ଆପଣ ସିଧାସଳଖ ଯୋଗଦାନ ମଧ୍ୟ ଦେଇପାରିବେ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ਇੱਕ **ਮੁਕਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਸਾਫ਼ਟਵੇਅਰ** ਹੈ, ਅਤੇ ਇਹ Mac ਅਤੇ iOS ਲਈ ਵੀ ਉਪਲਬਧ ਹੈ। ਜੇ ਤੁਹਾਨੂੰ ਕੋਈ ਸਮੱਸਿਆ ਆਉਂਦੀ ਹੈ ਜਾਂ ਤੁਹਾਡੇ ਕੋਲ ਕੋਈ ਵਿਚਾਰ ਹੈ, ਤਾਂ ਬੱਗ ਰਿਪੋਰਟਾਂ ਅਤੇ ਸੁਝਾਅ ਮਿਲਣ ’ਤੇ ਮੈਨੂੰ ਖ਼ੁਸ਼ੀ ਹੋਵੇਗੀ, ਅਤੇ ਤੁਸੀਂ ਸਿੱਧੇ ਤੌਰ ’ਤੇ ਯੋਗਦਾਨ ਵੀ ਪਾ ਸਕਦੇ ਹੋ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing to **wolne i otwarte oprogramowanie**, dostępne również na Maca i iOS. Jeśli napotkasz problem lub masz pomysł, chętnie przyjmę zgłoszenia błędów i sugestie, a jeśli chcesz, możesz też bezpośrednio wnieść swój wkład."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Open Screen Sharing é um **software livre e de código aberto**, e também está disponível para Mac e iOS. Se você encontrar algum problema ou tiver uma ideia, ficarei feliz em receber relatórios de bugs e sugestões, e você também pode contribuir diretamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Open Screen Sharing é **software livre e de código aberto** e também está disponível para Mac e iOS. Se encontrar algum problema ou tiver uma ideia, terei todo o gosto em receber relatórios de erros e sugestões, e também pode contribuir diretamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing este **software liber și cu sursă deschisă**, disponibil de asemenea pentru Mac și iOS. Dacă întâmpinați o problemă sau aveți o idee, primesc cu plăcere rapoarte de erori și sugestii, iar contribuțiile directe sunt, de asemenea, binevenite."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing — **свободное и открытое программное обеспечение**, которое также доступно для Mac и iOS. Если вы столкнулись с проблемой или у вас есть идея, я с радостью приму сообщения об ошибках и предложения, а также вы можете напрямую внести свой вклад."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing je **slobodný a otvorený softvér** a je dostupný aj pre Mac a iOS. Ak narazíte na problém alebo máte nápad, privítam hlásenia chýb aj návrhy a môžete tiež priamo prispieť."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing je **prosto in odprtokodno programje**, na voljo pa je tudi za Mac in iOS. Če naletite na težavo ali imate idejo, z veseljem sprejmem poročila o napakah in predloge, lahko pa tudi neposredno prispevate."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing är **fri och öppen programvara** och finns även för Mac och iOS. Om du stöter på ett problem eller har en idé tar jag gärna emot felrapporter och förslag, och du är också välkommen att bidra direkt."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ஒரு **கட்டற்ற மற்றும் திறந்த மூல மென்பொருள்**, மேலும் இது Mac மற்றும் iOSக்கும் கிடைக்கிறது. உங்களுக்கு ஏதேனும் சிக்கல் ஏற்பட்டாலோ யோசனை இருந்தாலோ, பிழை அறிக்கைகளையும் பரிந்துரைகளையும் மகிழ்ச்சியுடன் வரவேற்கிறேன், நீங்கள் நேரடியாகப் பங்களிக்கவும் வரவேற்கப்படுகிறீர்கள்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **స్వేచ్ఛా మరియు ఓపెన్ సోర్స్ సాఫ్ట్‌వేర్**, ఇది Mac మరియు iOSకు కూడా అందుబాటులో ఉంది. మీకు ఏదైనా సమస్య ఎదురైనా లేదా ఏదైనా ఆలోచన ఉన్నా, బగ్ రిపోర్ట్‌లు, సూచనలు పంపితే నేను సంతోషిస్తాను, అలాగే మీరు నేరుగా సహకారం అందించడానికి కూడా స్వాగతం."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing เป็น**ซอฟต์แวร์เสรีและโอเพนซอร์ส** และยังมีให้ใช้งานบน Mac และ iOS ด้วย หากคุณพบปัญหาหรือมีไอเดีย ยินดีรับรายงานบั๊กและคำแนะนำเสมอ และคุณยังสามารถร่วมพัฒนาโดยตรงได้ด้วย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing **özgür ve açık kaynaklı** bir yazılımdır ve Mac ile iOS için de kullanılabilir. Bir sorunla karşılaşırsanız veya bir fikriniz varsa hata bildirimlerinizi ve önerilerinizi memnuniyetle karşılarım; ayrıca doğrudan katkıda da bulunabilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing — **вільне та відкрите програмне забезпечення**, яке також доступне для Mac і iOS. Якщо ви зіткнулися з проблемою або маєте ідею, я з радістю прийму повідомлення про помилки та пропозиції, а також ви можете безпосередньо долучитися до розробки."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing ایک **آزاد اور اوپن سورس سافٹ ویئر** ہے، اور یہ Mac اور iOS کے لیے بھی دستیاب ہے۔ اگر آپ کو کوئی مسئلہ پیش آئے یا آپ کے پاس کوئی خیال ہو، تو مجھے بگ رپورٹس اور تجاویز موصول ہونے پر خوشی ہوگی، اور آپ براہِ راست تعاون بھی کر سکتے ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing là **phần mềm tự do nguồn mở** và cũng có sẵn cho Mac và iOS. Nếu bạn gặp sự cố hoặc có ý tưởng, tôi rất hoan nghênh các báo cáo lỗi và góp ý, và bạn cũng có thể đóng góp trực tiếp."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing 是**自由及開放原始碼軟件**，而且亦有 Mac 和 iOS 版本。如遇到問題或有任何想法，歡迎向我回報錯誤或提出建議，亦歡迎直接參與貢獻。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing 是**自由和开源软件**，而且还有 Mac 和 iOS 版本。如遇到问题或有想法，希望可以向我提交错误报告或改进建议，也可以直接提出贡献。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Screen Sharing 是**自由及開放原始碼軟體**，而且也有 Mac 和 iOS 版本。如果遇到問題或有任何想法，歡迎向我回報錯誤或提出建議，也歡迎直接參與貢獻。"
+          }
+        }
+      }
+    },
+    "Screen Sharing isn’t allowed to use the local network." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يُسمح لتطبيق Screen Sharing باستخدام الشبكة المحلية."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing няма разрешение да използва локалната мрежа."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing-কে স্থানীয় নেটওয়ার্ক ব্যবহারের অনুমতি দেওয়া হয়নি।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app Screen Sharing no té permís per utilitzar la xarxa local."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace Screen Sharing nemá povolený přístup k místní síti."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing har ikke tilladelse til at bruge det lokale netværk."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing darf das lokale Netzwerk nicht verwenden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν επιτρέπεται στο Screen Sharing να χρησιμοποιεί το τοπικό δίκτυο."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing no tiene permiso para usar la red local."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing no tiene permiso para usar la red local."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ei saa käyttää lähiverkkoa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing n’a pas accès au réseau local."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app Screen Sharing n’a pas accès au réseau local."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharingને સ્થાનિક નેટવર્કનો ઉપયોગ કરવાની મંજૂરી નથી."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ל-Screen Sharing אין הרשאה להשתמש ברשת המקומית."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing को स्थानीय नेटवर्क का उपयोग करने की अनुमति नहीं है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing nema dopuštenje za upotrebu lokalne mreže."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Screen Sharing nem használhatja a helyi hálózatot."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing tidak diizinkan menggunakan jaringan lokal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing non ha il permesso di usare la rete locale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharingにはローカルネットワークの使用が許可されていません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing қолданбасына жергілікті желіні пайдалануға рұқсат берілмеген."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ಆ್ಯಪ್‌ಗೆ ಸ್ಥಳೀಯ ನೆಟ್‌ವರ್ಕ್ ಬಳಸಲು ಅನುಮತಿ ಇಲ್ಲ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing에 로컬 네트워크 사용 권한이 없습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programai „Screen Sharing” neleidžiama naudoti vietinio tinklo."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ലോക്കൽ നെറ്റ്‌വർക്ക് ഉപയോഗിക്കാൻ Screen Sharing-ന് അനുമതിയില്ല."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ला स्थानिक नेटवर्क वापरण्याची अनुमती नाही."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing tidak dibenarkan menggunakan rangkaian setempat."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing har ikke tillatelse til å bruke det lokale nettverket."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing mag het lokale netwerk niet gebruiken."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing କୁ ସ୍ଥାନୀୟ ନେଟ୍‌ୱର୍କ୍ ବ୍ୟବହାର କରିବାକୁ ଅନୁମତି ନାହିଁ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ਨੂੰ ਸਥਾਨਕ ਨੈੱਟਵਰਕ ਵਰਤਣ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja Screen Sharing nie ma pozwolenia na korzystanie z sieci lokalnej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Screen Sharing não tem permissão para usar a rede local."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Screen Sharing não tem permissão para usar a rede local."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația Screen Sharing nu are permisiunea de a utiliza rețeaua locală."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложению Screen Sharing не разрешено использовать локальную сеть."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apka Screen Sharing nemá povolené používať lokálnu sieť."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikaciji Screen Sharing ni dovoljeno uporabljati lokalnega omrežja."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing har inte tillåtelse att använda det lokala nätverket."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உள்ளக நெட்வொர்க்கைப் பயன்படுத்த Screen Sharingக்கு அனுமதி இல்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "లోకల్ నెట్‌వర్క్‌ను ఉపయోగించడానికి Screen Sharingకు అనుమతి లేదు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ไม่ได้รับอนุญาตให้ใช้เครือข่ายในพื้นที่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing’in yerel ağı kullanmasına izin verilmiyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програмі Screen Sharing не дозволено використовувати локальну мережу."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Screen Sharing کو مقامی نیٹ ورک استعمال کرنے کی اجازت نہیں ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing không được phép sử dụng mạng cục bộ."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing 未獲准使用本地網絡。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing 无权使用本地网络。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing 未獲准使用區域網路。"
+          }
+        }
+      }
+    },
+    "Tap to return to Screen Sharing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط للعودة إلى Screen Sharing"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Докоснете, за да се върнете в Screen Sharing"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing-এ ফিরে যেতে ট্যাপ করুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca per tornar a l’app Screen Sharing"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím se vrátíte do aplikace Screen Sharing"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryk for at vende tilbage til Screen Sharing"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen, um zu Screen Sharing zurückzukehren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αγγίξτε για επιστροφή στο Screen Sharing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para volver a Screen Sharing"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para volver a Screen Sharing"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palaa Screen Sharingiin napauttamalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour revenir à Screen Sharing"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour revenir à Screen Sharing"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing પર પાછા જવા માટે ટૅપ કરો"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש להקיש כדי לחזור ל-Screen Sharing"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing पर लौटने के लिए टैप करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodirnite za povratak u Screen Sharing"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppintson ide a Screen Sharing appba való visszatéréshez"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk untuk kembali ke Screen Sharing"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca per tornare a Screen Sharing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップするとScreen Sharingに戻ります"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing қолданбасына оралу үшін түртіңіз"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing ಆ್ಯಪ್‌ಗೆ ಹಿಂತಿರುಗಲು ಟ್ಯಾಪ್ ಮಾಡಿ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 Screen Sharing으로 돌아가기"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bakstelėkite, kad grįžtumėte į „Screen Sharing”"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing-ലേക്ക് മടങ്ങാൻ ടാപ്പ് ചെയ്യൂ"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing वर परत जाण्यासाठी टॅप करा"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketik untuk kembali ke Screen Sharing"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å gå tilbake til Screen Sharing"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik om terug te gaan naar Screen Sharing"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing କୁ ଫେରିବା ପାଇଁ ଟାପ୍ କରନ୍ତୁ"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing 'ਤੇ ਵਾਪਸ ਜਾਣ ਲਈ ਟੈਪ ਕਰੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij, aby wrócić do aplikacji Screen Sharing"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para voltar ao Screen Sharing"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para voltar ao Screen Sharing"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apăsați pentru a reveni la Screen Sharing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь, чтобы вернуться в Screen Sharing"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím sa vrátite do apky Screen Sharing"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapnite za vrnitev v aplikacijo Screen Sharing"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck för att återgå till Screen Sharing"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharingக்குத் திரும்பத் தட்டவும்"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharingకు తిరిగి వెళ్లడానికి ట్యాప్ చేయండి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะเพื่อกลับไปยัง Screen Sharing"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Sharing’e dönmek için dokunun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Торкніться, щоб повернутися до Screen Sharing"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Screen Sharing پر واپس جانے کے لیے ٹیپ کریں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm để quay lại Screen Sharing"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下以返回 Screen Sharing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点返回 Screen Sharing"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下以返回 Screen Sharing"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

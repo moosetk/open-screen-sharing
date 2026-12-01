@@ -24,8 +24,6 @@ type ServerProbe struct {
 
 	SupportsNoPassword bool
 
-	GrantsRequests bool
-
 	ErrorCode    int32
 	ErrorMessage string
 }
@@ -62,27 +60,29 @@ func (r *ProbeRequest) probeServer(ctx context.Context, host string, port int32)
 			return &ServerProbe{ErrorCode: code, ErrorMessage: message}
 		}
 	}
-	info, err := rfb.Probe(ctx, rfb.Options{
-		Address: net.JoinHostPort(host, strconv.Itoa(int(port))),
+	dialHost := resolveDialHost(ctx, host)
+	methods, fingerprint, err := rfb.Probe(ctx, rfb.Options{
+		Address: net.JoinHostPort(dialHost, strconv.Itoa(int(port))),
 		Logger:  newLogger(),
 	})
 	if err != nil {
 		code, message := classifyError(err)
 		return &ServerProbe{ErrorCode: code, ErrorMessage: message}
 	}
-	offered := info.SecurityTypes
-	accountTypes := slices.ContainsFunc(rfb.SecurityAccount, func(securityType rfb.SecurityType) bool {
-		return slices.Contains(offered, securityType)
-	})
+	offers := func(preferred []rfb.Method) bool {
+		return slices.ContainsFunc(preferred, func(method rfb.Method) bool {
+			return slices.Contains(methods, method)
+		})
+	}
 	return &ServerProbe{
 		Protocol:               ProtocolRFB,
 		Port:                   port,
-		SupportsAccount:        accountTypes,
-		SupportsRequestControl: slices.Contains(offered, rfb.SecurityAskControl),
-		SupportsRequestObserve: slices.Contains(offered, rfb.SecurityAskObserve),
-		SupportsVNCPassword:    slices.Contains(offered, rfb.SecurityVNCPassword),
-		SupportsNoPassword:     slices.Contains(offered, rfb.SecurityNone),
-		GrantsRequests:         rfb.GrantsAsking(offered),
+		Fingerprint:            fingerprint,
+		SupportsAccount:        offers(rfb.AccountMethods(host)),
+		SupportsRequestControl: slices.Contains(methods, rfb.Method{Type: rfb.SecurityAskControl}),
+		SupportsRequestObserve: slices.Contains(methods, rfb.Method{Type: rfb.SecurityAskObserve}),
+		SupportsVNCPassword:    offers(rfb.PasswordMethods),
+		SupportsNoPassword:     offers(rfb.NoPasswordMethods),
 	}
 }
 
@@ -107,6 +107,7 @@ func (r *ProbeRequest) CheckLogin(options *SessionOptions) *LoginCheck {
 		code, message := classifyError(err)
 		return &LoginCheck{ErrorCode: code, ErrorMessage: message}
 	}
+	rfbOptions.Address = net.JoinHostPort(resolveDialHost(r.ctx, options.Host), strconv.Itoa(int(options.Port)))
 	info, err := rfb.CheckLogin(r.ctx, rfbOptions)
 	if err != nil {
 		code, message := classifyError(err)

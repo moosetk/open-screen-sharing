@@ -19,6 +19,7 @@ enum OpenScreenSharingMain {
         // -[NSPersistentUIRestorer _finishedRestoringWindowsWith_ZOrder:options:completionHandler:] 0x185ca0144..0x185ca01d0,
         // ___58-[NSApplication(NSAppleEventHandling) _handleAEOpenEvent:]_block_invoke 0x185024488..0x1850244c0).
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+        FullScreenCameraHousing.install()
         MacApp.main()
         #endif
     }
@@ -33,17 +34,14 @@ final class AppLaunch {
         _ = AppDatabase.shared
         nearby = Demo.current?.nearby ?? NearbyBrowser()
         availabilityMonitor = AvailabilityMonitor(nearby: nearby)
+        #if (DEBUG || DEMO) && os(iOS)
+        Demo.current?.attach(availabilityMonitor: availabilityMonitor)
+        #endif
         #if os(macOS)
         UpdateManager.shared.checkOnLaunch()
         _ = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard !RemoteScreenNSView.isSessionWindow(event.window) else { return event }
             return KeyShortcuts.shared.performAssigned(event) ? nil : event
-        }
-        #endif
-        #if os(iOS) && (DEBUG || SIDELOAD)
-        BadgeDots.install()
-        if ServerFeature.isAvailable {
-            ServerController.shared.resume()
         }
         #endif
     }

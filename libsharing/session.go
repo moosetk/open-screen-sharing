@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,18 +64,23 @@ type Session struct {
 	options SessionOptions
 	handler SessionHandler
 
-	access        sync.Mutex
-	remote        remote
-	cancel        context.CancelFunc
-	resizing      bool
-	attached      *bgra.Image
-	prompts       map[int64]chan int32
-	nextPrompt    int64
-	ending        bool
-	disconnecting bool
-	finished      bool
-	setup         sessionSetup
+	access          sync.Mutex
+	remote          remote
+	cancel          context.CancelFunc
+	resizing        bool
+	attached        *bgra.Image
+	prompts         map[int64]chan int32
+	nextPrompt      int64
+	ending          bool
+	disconnecting   bool
+	finished        bool
+	takenOver       bool
+	highPerformance *mediaEvents
+	peerMessages    []uint32
+	setup           sessionSetup
 
+	done             chan struct{}
+	doneOnce         sync.Once
 	displayRequested chan struct{}
 
 	resizeWidth  int
@@ -100,7 +106,13 @@ func NewSession(options *SessionOptions, handler SessionHandler) (*Session, erro
 	if options.UpdateRate < 0 {
 		return nil, E.New("invalid update rate ", options.UpdateRate, "; it must not be negative")
 	}
-	return &Session{options: *options, handler: handler, prompts: make(map[int64]chan int32), displayRequested: make(chan struct{})}, nil
+	return &Session{
+		options:          *options,
+		handler:          handler,
+		prompts:          make(map[int64]chan int32),
+		done:             make(chan struct{}),
+		displayRequested: make(chan struct{}),
+	}, nil
 }
 
 type remote interface {
@@ -165,9 +177,9 @@ func (r rfbRemote) apply(setup sessionSetup) {
 		}
 	}
 	if setup.highPerformance != nil && info.SupportsHighPerformance && r.MediaStream() == nil {
-		err := r.StartMediaStream(*setup.highPerformance, &mediaEvents{session: r.session})
+		err := r.session.startMediaStream(r.Client, *setup.highPerformance)
 		if err != nil {
-			r.session.handler.OnMediaStopped(classifyMediaError(err), err.Error())
+			r.session.handler.OnMediaStopped(classifyMediaError(err))
 		}
 	}
 	if setup.updateRate != nil {
@@ -232,7 +244,9 @@ func (s *Session) Connect() error {
 			return width, height, scale, nil
 		}
 		dial = func(ctx context.Context) (remote, error) {
-			client, err := rdp.Dial(ctx, options, &rdpSessionEvents{session: s})
+			dialOptions := options
+			dialOptions.Address = net.JoinHostPort(resolveDialHost(ctx, s.options.Host), strconv.Itoa(int(s.options.Port)))
+			client, err := rdp.Dial(ctx, dialOptions, &rdpSessionEvents{session: s})
 			if err != nil {
 				return nil, err
 			}
@@ -244,7 +258,9 @@ func (s *Session) Connect() error {
 			return err
 		}
 		dial = func(ctx context.Context) (remote, error) {
-			options.Prepare = func(client *rfb.Client) error {
+			dialOptions := options
+			dialOptions.Address = net.JoinHostPort(resolveDialHost(ctx, s.options.Host), strconv.Itoa(int(s.options.Port)))
+			dialOptions.Prepare = func(client *rfb.Client) error {
 				connected := rfbRemote{Client: client, session: s}
 				if connected.serverInfo().SupportsVirtualDisplay {
 					err := s.waitForDisplay(ctx)
@@ -255,7 +271,7 @@ func (s *Session) Connect() error {
 				connected.apply(s.takeSetup())
 				return nil
 			}
-			client, err := rfb.Dial(ctx, options, &sessionEvents{session: s})
+			client, err := rfb.Dial(ctx, dialOptions, &sessionEvents{session: s})
 			if err != nil {
 				return nil, err
 			}
@@ -278,9 +294,9 @@ func rfbOptions(o *SessionOptions, seen func(fingerprint string)) (rfb.Options, 
 		Password:             o.Password,
 		ClientName:           o.ClientName,
 		AllowUnverifiedLogin: o.AllowUnverifiedLogin,
-		VerifyServerKey: func(fingerprint string) error {
+		VerifyServerKey: func(fingerprint string, authenticated bool) error {
 			seen(fingerprint)
-			if trusted != "" && !strings.EqualFold(fingerprint, trusted) {
+			if !authenticated && trusted != "" && !strings.EqualFold(fingerprint, trusted) {
 				return E.Extend(rfb.ErrServerKeyChanged, "fingerprint ", fingerprint, " is not the trusted ", trusted)
 			}
 			return nil
@@ -289,22 +305,21 @@ func rfbOptions(o *SessionOptions, seen func(fingerprint string)) (rfb.Options, 
 		Mode:                rfb.Mode(o.Mode),
 		Clipboard:           o.SharedClipboard,
 		DecoderMaxPixelRate: o.DecoderMaxPixelRate,
-		MaximumFrameRate:    int(o.MaximumFrameRate),
 		AutomaticUpdates:    true,
 		UpdateInterval:      updateInterval(o.UpdateRate),
 		Logger:              newLogger(),
 	}
 	switch o.LoginType {
 	case LoginAccount:
-		options.SecurityTypes = rfb.AccountSecurityTypes(o.Host)
+		options.Methods = rfb.AccountMethods(o.Host)
 	case LoginRequestControl:
-		options.SecurityTypes = rfb.SecurityAskPermission
+		options.Methods = rfb.AskPermissionMethods
 	case LoginRequestObserve:
-		options.SecurityTypes = rfb.SecurityObserveRequest
+		options.Methods = rfb.ObserveRequestMethods
 	case LoginVNCPassword:
-		options.SecurityTypes = []rfb.SecurityType{rfb.SecurityVNCPassword}
+		options.Methods = rfb.PasswordMethods
 	case LoginNone:
-		options.SecurityTypes = []rfb.SecurityType{rfb.SecurityNone}
+		options.Methods = rfb.NoPasswordMethods
 	default:
 		return options, E.New("unknown login type ", o.LoginType)
 	}
@@ -313,11 +328,6 @@ func rfbOptions(o *SessionOptions, seen func(fingerprint string)) (rfb.Options, 
 	}
 	if options.Mode < rfb.ModeObserve || options.Mode > rfb.ModeExclusiveControl {
 		return options, E.New("unknown mode ", o.Mode, "; it must be ", ModeObserve, " to ", ModeExclusiveControl)
-	}
-	switch options.MaximumFrameRate {
-	case 0, 30, 60:
-	default:
-		return options, E.New("unsupported maximum frame rate ", o.MaximumFrameRate, "; it must be 0, 30 or 60")
 	}
 	return options, nil
 }
@@ -347,7 +357,7 @@ func (s *Session) run(ctx context.Context, dial func(ctx context.Context) (remot
 	s.handler.OnStateChanged(StateConnected, ErrorNone, "")
 	err = connected.Run()
 	if ctx.Err() != nil {
-		if code, _ := classifyError(err); code == ErrorNone || code == ErrorNetwork || code == ErrorProtocol {
+		if code := errorCode(err); code == ErrorNone || code == ErrorNetwork || code == ErrorProtocol {
 			err = context.Canceled
 		}
 	}
@@ -395,6 +405,7 @@ func (s *Session) waitForDisplay(ctx context.Context) error {
 	if !s.options.AwaitVirtualDisplay {
 		return nil
 	}
+	s.handler.OnStateChanged(StateAwaitingDisplay, ErrorNone, "")
 	select {
 	case <-s.displayRequested:
 		return nil
@@ -411,6 +422,12 @@ func (s *Session) takeSetup() sessionSetup {
 	return setup
 }
 
+func (s *Session) closeDone() {
+	s.doneOnce.Do(func() {
+		close(s.done)
+	})
+}
+
 func (s *Session) finish(err error) {
 	s.access.Lock()
 	s.finished = true
@@ -418,47 +435,71 @@ func (s *Session) finish(err error) {
 	s.remote = nil
 	s.attached = nil
 	s.cancelPromptsLocked()
+	takenOver := s.takenOver
 	s.access.Unlock()
+	s.closeDone()
 	code, message := classifyError(err)
-	if s.ending && (code == ErrorNetwork || code == ErrorProtocol) {
+	switch {
+	case takenOver:
+		code, message = ErrorTakenOver, ""
+	case s.ending && (code == ErrorNetwork || code == ErrorProtocol):
 		code, message = ErrorSessionEnded, ""
 	}
 	s.handler.OnStateChanged(StateDisconnected, code, message)
 }
 
+var errorsDescribedByCode = []error{
+	rfb.ErrAuthenticationFailed,
+	rdp.ErrAuthenticationFailed,
+	rfb.ErrPermissionDenied,
+	rdp.ErrRemoteLogonDenied,
+	rdp.ErrSessionEnded,
+	rdp.ErrSessionReplaced,
+}
+
 func classifyError(err error) (int32, string) {
+	code := errorCode(err)
+	if err == nil || code == ErrorHostNotFound || code == ErrorOwnScreen || slices.Contains(errorsDescribedByCode, err) {
+		return code, ""
+	}
+	return code, err.Error()
+}
+
+func errorCode(err error) int32 {
 	var ownScreen *ownScreenError
 	switch {
 	case err == nil:
-		return ErrorNone, ""
+		return ErrorNone
 	case E.IsMulti(err, context.Canceled, rfb.ErrSessionCancelled):
-		return ErrorCancelled, err.Error()
+		return ErrorCancelled
 	case E.IsMulti(err, rfb.ErrAuthenticationFailed, rdp.ErrAuthenticationFailed):
-		return ErrorAuthentication, err.Error()
+		return ErrorAuthentication
 	case E.IsMulti(err, rfb.ErrPermissionDenied, rdp.ErrRemoteLogonDenied):
-		return ErrorPermissionDenied, err.Error()
+		return ErrorPermissionDenied
 	case E.IsMulti(err, rfb.ErrUnsupportedServer, rdp.ErrNotRDP, rdp.ErrUnsupportedSecurity):
-		return ErrorUnsupportedServer, err.Error()
+		return ErrorUnsupportedServer
 	case errors.Is(err, rfb.ErrUnverifiedServer):
-		return ErrorUnverifiedServer, err.Error()
+		return ErrorUnverifiedServer
 	case E.IsMulti(err, rdp.ErrCertificateChanged, rfb.ErrServerKeyChanged):
-		return ErrorCertificateChanged, err.Error()
-	case E.IsMulti(err, rdp.ErrSessionEnded, rdp.ErrSessionReplaced):
-		return ErrorSessionEnded, err.Error()
+		return ErrorCertificateChanged
+	case errors.Is(err, rdp.ErrSessionEnded):
+		return ErrorSessionEnded
+	case errors.Is(err, rdp.ErrSessionReplaced):
+		return ErrorTakenOver
 	case errors.As(err, &ownScreen):
-		return ErrorOwnScreen, err.Error()
+		return ErrorOwnScreen
 	case E.IsMulti(err, io.EOF, io.ErrUnexpectedEOF):
-		return ErrorNetwork, err.Error()
+		return ErrorNetwork
 	}
 	var dnsError *net.DNSError
 	if errors.As(err, &dnsError) && dnsError.IsNotFound {
-		return ErrorHostNotFound, err.Error()
+		return ErrorHostNotFound
 	}
 	var networkError net.Error
 	if errors.As(err, &networkError) {
-		return ErrorNetwork, err.Error()
+		return ErrorNetwork
 	}
-	return ErrorProtocol, err.Error()
+	return ErrorProtocol
 }
 
 func (s *Session) cancelPromptsLocked() {
@@ -478,6 +519,7 @@ func (s *Session) Disconnect() {
 	cancel, connected := s.cancel, s.remote
 	s.cancelPromptsLocked()
 	s.access.Unlock()
+	s.closeDone()
 	if connected != nil {
 		go connected.Close()
 	} else if cancel != nil {
@@ -485,17 +527,26 @@ func (s *Session) Disconnect() {
 	}
 }
 
+const abortCloseTimeout = 5 * time.Second
+
 func (s *Session) Abort() {
 	s.access.Lock()
 	s.disconnecting = true
 	cancel, connected := s.cancel, s.remote
 	s.cancelPromptsLocked()
 	s.access.Unlock()
+	s.closeDone()
 	if cancel != nil {
 		cancel()
 	}
 	if connected != nil {
-		_ = connected.Abort()
+		go func() {
+			timer := time.AfterFunc(abortCloseTimeout, func() {
+				_ = connected.Abort()
+			})
+			_ = connected.Close()
+			timer.Stop()
+		}()
 	}
 }
 
@@ -851,12 +902,12 @@ func (s *Session) resizeFramebuffer(width, height int) (*bgra.Image, error) {
 	s.access.Unlock()
 	s.handler.OnFramebufferResize(int32(width), int32(height))
 	s.access.Lock()
-	framebuffer := s.attached
+	framebuffer, disconnecting := s.attached, s.disconnecting
 	s.resizing = false
 	s.attached = nil
 	s.access.Unlock()
 
-	if framebuffer == nil {
+	if framebuffer == nil && !disconnecting {
 		return nil, E.New("no ", width, "x", height, " framebuffer was attached during OnFramebufferResize")
 	}
 	return framebuffer, nil

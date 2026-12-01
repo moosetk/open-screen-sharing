@@ -23,7 +23,7 @@ enum ShortcutGroup: CaseIterable, Identifiable {
     }
 
     var actions: [ShortcutAction] {
-        ShortcutAction.allCases.filter { $0.group == self }
+        ShortcutAction.allCases.filter { $0.group == self && $0.isOffered }
     }
 }
 
@@ -31,7 +31,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
     case newConnection, disconnect
     case syncClipboard, receiveClipboard, sendClipboard
     #if os(macOS)
-    case viewAsIcons, viewAsList
+    case viewAsIcons, viewAsList, fullScreen
     #endif
     case zoomMode, actualSize
     case display1, display2, display3, display4, display5, display6, display7, display8, allDisplays
@@ -45,7 +45,6 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
     #if os(iOS)
     case keyboard
     #endif
-    case home, appSwitcher, lock
     case missionControl, appWindows, showDesktop, launchpad
     case debugPanel
 
@@ -78,14 +77,20 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .newConnection, .disconnect: .file
         case .syncClipboard, .receiveClipboard, .sendClipboard: .edit
         case .receiveAudio, .sendAudio: .sound
-        case .observe, .pointerLock, .home, .appSwitcher, .lock, .missionControl, .appWindows, .showDesktop, .launchpad:
-            .control
+        case .observe, .pointerLock, .missionControl, .appWindows, .showDesktop, .launchpad: .control
         #if os(iOS)
         case .keyboard: .control
         #endif
         case .debugPanel: .debug
         default: .view
         }
+    }
+
+    var isOffered: Bool {
+        #if os(macOS)
+        if self == .fullScreen { return AppSettings.offersFullScreen }
+        #endif
+        return true
     }
 
     var title: String {
@@ -98,6 +103,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         #if os(macOS)
         case .viewAsIcons: return String(localized: "View as Icons")
         case .viewAsList: return String(localized: "View as List")
+        case .fullScreen: return String(localized: "Full Screen")
         #endif
         case .zoomMode: return String(localized: "Zoom Mode")
         case .actualSize: return String(localized: "Zoom to Fit / Actual Size")
@@ -118,9 +124,6 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         case .sendAudio: return String(localized: "Send Audio")
         case .observe: return String(localized: "Observe Mode")
         case .pointerLock: return String(localized: "Pointer Lock")
-        case .home: return String(localized: SessionCommand.home.title)
-        case .appSwitcher: return String(localized: SessionCommand.appSwitcher.title)
-        case .lock: return String(localized: SessionCommand.lock.title)
         case .missionControl: return String(localized: SystemCommand.missionControl.title)
         case .appWindows: return String(localized: SystemCommand.appWindows.title)
         case .showDesktop: return String(localized: SystemCommand.showDesktop.title)
@@ -157,13 +160,6 @@ struct KeyShortcut: Codable, Hashable {
         }
     }
 
-    struct KeySection: Identifiable {
-        let title: String?
-        let keys: [NamedKey]
-
-        var id: String { title ?? "" }
-    }
-
     enum KeyGroup: CaseIterable, Identifiable {
         case editing, navigation, functionKeys, keypad, system, control
 
@@ -180,34 +176,21 @@ struct KeyShortcut: Codable, Hashable {
             }
         }
 
-        private var sectionNames: [(title: String?, names: [String])] {
+        private var names: [String] {
             switch self {
-            case .editing: [(nil, ["return", "tab", "space", "delete", "deleteForward", "escape", "insert"])]
-            case .navigation: [(nil, ["home", "end", "pageUp", "pageDown", "upArrow", "downArrow", "leftArrow", "rightArrow"])]
-            case .functionKeys: [(nil, (1...24).map { "f\($0)" })]
+            case .editing: ["return", "tab", "space", "delete", "deleteForward", "escape", "insert"]
+            case .navigation: ["home", "end", "pageUp", "pageDown", "upArrow", "downArrow", "leftArrow", "rightArrow"]
+            case .functionKeys: (1...24).map { "f\($0)" }
             case .keypad:
-                [
-                    (
-                        nil,
-                        ["numLock"] + (0...9).map { "keypad\($0)" }
-                            + ["keypadDecimal", "keypadPlus", "keypadMinus", "keypadMultiply", "keypadDivide", "keypadEqual", "keypadEnter"]
-                    )
-                ]
-            case .system: [(nil, ["printScreen", "scrollLock", "pause", "menu", "capsLock"])]
-            case .control:
-                [("Mac", ["missionControl", "appWindows", "showDesktop", "launchpad"]), ("iPhone / iPad", ["homeScreen", "appSwitcher", "lock"])]
+                ["numLock"] + (0...9).map { "keypad\($0)" }
+                    + ["keypadDecimal", "keypadPlus", "keypadMinus", "keypadMultiply", "keypadDivide", "keypadEqual", "keypadEnter"]
+            case .system: ["printScreen", "scrollLock", "pause", "menu", "capsLock"]
+            case .control: ["missionControl", "appWindows", "showDesktop", "launchpad"]
             }
-        }
-
-        func sections(for target: MappingTarget) -> [KeySection] {
-            sectionNames.map { section in
-                KeySection(title: section.title, keys: section.names.compactMap { KeyShortcut.namedKeys[$0] }.filter { $0.targets.contains(target) })
-            }
-            .filter { !$0.keys.isEmpty }
         }
 
         func keys(for target: MappingTarget) -> [NamedKey] {
-            sections(for: target).flatMap(\.keys)
+            names.compactMap { KeyShortcut.namedKeys[$0] }.filter { $0.targets.contains(target) }
         }
     }
 
@@ -275,9 +258,6 @@ struct KeyShortcut: Codable, Hashable {
         add("appWindows", String(localized: SystemCommand.appWindows.title), nil, for: [.apple], command: .appWindows)
         add("showDesktop", String(localized: SystemCommand.showDesktop.title), nil, for: [.apple], command: .showDesktop)
         add("launchpad", String(localized: SystemCommand.launchpad.title), nil, for: [.apple], command: .launchpad)
-        add("homeScreen", String(localized: SessionCommand.home.title), nil, for: [.apple], command: .showDesktop)
-        add("appSwitcher", String(localized: SessionCommand.appSwitcher.title), nil, for: [.apple], command: .missionControl)
-        add("lock", String(localized: SessionCommand.lock.title), KeyChord.sideButton.key, for: [.apple])
         return Dictionary(uniqueKeysWithValues: keys.map { ($0.name, $0) })
     }()
 
@@ -552,7 +532,7 @@ final class KeyShortcuts {
 
     func action(using shortcut: KeyShortcut) -> ShortcutAction? {
         let assigned = assigned
-        return ShortcutAction.allCases.first { assigned[$0.rawValue] == shortcut }
+        return ShortcutAction.allCases.first { $0.isOffered && assigned[$0.rawValue] == shortcut }
     }
 
     func set(_ shortcut: KeyShortcut?, for action: ShortcutAction) {
