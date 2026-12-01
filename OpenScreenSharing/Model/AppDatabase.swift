@@ -65,7 +65,11 @@ enum AppDatabase {
 
     static let migrator: DatabaseMigrator = {
         var migrator = DatabaseMigrator()
+        #if os(iOS)
         let usesNativeTouch = SessionMemory.defaultUsesNativeTouch
+        #else
+        let usesNativeTouch = false
+        #endif
         migrator.registerMigration("1.0.0", migrate: createTables)
         migrator.registerMigration("1.0.2") { db in
             try db.alter(table: "computers") { t in
@@ -101,6 +105,26 @@ enum AppDatabase {
                 try db.execute(
                     sql: "UPDATE preferences SET data = ? WHERE name = ?",
                     arguments: [JSONSerialization.data(withJSONObject: mappings), name])
+            }
+        }
+        migrator.registerMigration("1.0.8") { db in
+            try db.alter(table: "computers") { t in
+                t.add(column: "reversesScrolling", .boolean).notNull().defaults(to: false)
+            }
+            #if os(macOS)
+            try db.execute(sql: "UPDATE computers SET usesNativeTouch = 1")
+            #endif
+        }
+        migrator.registerMigration("1.0.9") { db in
+            try db.alter(table: "computers") { t in
+                t.add(column: "internetHighDefinition", .boolean).notNull().defaults(to: false)
+                t.add(column: "internetBandwidthMbps", .integer).notNull().defaults(to: NetworkConfiguration.defaultBandwidthMbps)
+                t.drop(column: "internetMaximumFrameRate")
+            }
+        }
+        migrator.registerMigration("1.0.10") { db in
+            try db.alter(table: "computers") { t in
+                t.add(column: "additionalEndpoints", .text).notNull().defaults(to: "[]")
             }
         }
         migrator.registerMigration("restore-hardware-display") { db in

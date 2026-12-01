@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_save_failed">Save failed</string>
+    <string name="session_clipboard_sync_failed">Clipboard sync failed</string>
+    <string name="session_item">Item</string>
+    <string name="session_file_transfer_failed">File transfer failed</string>
+    <string name="session_transfer_interrupted">The connection was interrupted before “%1$s” finished.</string>
+    <string name="session_transfer_interrupted_files">The connection was interrupted before these files finished:</string>
+    <string name="session_drag_failed">Drag failed</string>
+    <string name="session_sending">Sending “%1$s”</string>
+    <string name="session_receiving">Receiving “%1$s”</string>
+    <string name="session_hdr_turned_off">HDR turned off</string>
+    <string name="session_microphone_unavailable">Microphone unavailable</string>
+    <string name="session_microphone_access_off">Access is turned off for this app in Settings.</string>
+    <string name="session_sound_unavailable">Sound unavailable</string>
+    <string name="session_typing_failed">Typing failed</string>
+    <string name="session_characters_skipped">“%1$s” can’t receive emoji and some other characters, so they were skipped.</string>
+    <string name="session_password_fields_english_only">Password fields on the Mac accept only English characters.</string>
+</resources>

@@ -1,23 +1,24 @@
-# Open Screen Sharing
+<p align="center">
+  <img src="OpenScreenSharing/Resources/AppIcon.icon/Assets/pager.svg" alt="" width="160">
+</p>
 
-![Open Screen Sharing on iPad connected to macOS and vphone-cli](assets/readme/hero.png)
+<h1 align="center">Open Screen Sharing</h1>
 
-Open Screen Sharing aims to develop superior servers and clients based on the private protocol used by Apple VNC (macOS's Screen Sharing server and ScreenSharing.app).
+<p align="center">A remote desktop client that doesn't suck.</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/open-screen-sharing/id6818992574"><img src="assets/readme/app-store-badge.svg" alt="Download on the App Store" height="40"></a>
+  <a href="https://play.google.com/store/apps/details?id=io.nekohasekai.screensharing"><img src="assets/readme/google-play-badge.svg" alt="Get it on Google Play" height="40"></a>
+  <a href="https://github.com/nekohasekai/open-screen-sharing/releases/latest"><img src="assets/readme/github-releases-badge.svg" alt="Get it on GitHub Releases" height="40"></a>
+</p>
 
 ## Installation
 
 ### iOS
 
-[![Download on the App Store](assets/readme/app-store-badge.svg)](https://apps.apple.com/us/app/open-screen-sharing/id6818992574)
+You can **support my work** by purchasing it on the [App Store](https://apps.apple.com/us/app/open-screen-sharing/id6818992574).
 
-The App Store version is **\$1 through October 31, 2026**, then **\$2**. Your purchase supports my work.
-
-The App Store version excludes the following features due to App Store restrictions:
-
-* **Apple VNC server:** relies on background keep-alive mechanisms and a lockdown exploit.
-* **Dragging files directly from a remote Mac into other iOS/iPadOS apps:** relies on a private API.
-
-To use these features, sideload the app by adding the source to SideStore or AltStore:
+Or sideload the app by adding the source to SideStore or AltStore:
 
 ```
 https://github.com/nekohasekai/open-screen-sharing/releases/latest/download/altstore.json
@@ -27,7 +28,19 @@ Or download [OpenScreenSharing.ipa](https://github.com/nekohasekai/open-screen-s
 
 ### macOS
 
-Download and install [OpenScreenSharing.pkg](https://github.com/nekohasekai/open-screen-sharing/releases/latest/download/OpenScreenSharing.pkg).
+Install with Homebrew:
+
+```
+brew install --cask open-screen-sharing
+```
+
+Or download and install [OpenScreenSharing.pkg](https://github.com/nekohasekai/open-screen-sharing/releases/latest/download/OpenScreenSharing.pkg).
+
+### Android
+
+You can **support my work** by purchasing it on [Google Play](https://play.google.com/store/apps/details?id=io.nekohasekai.screensharing).
+
+Or download the [APK](https://github.com/nekohasekai/open-screen-sharing/releases/latest/download/OpenScreenSharing-universal.apk) and install it directly.
 
 ### Nightly builds
 
@@ -39,35 +52,16 @@ https://github.com/nekohasekai/open-screen-sharing/releases/download/nightly/alt
 
 You can also switch to the Nightly track in the App settings of the macOS app and update directly.
 
-## Features
-
-1. Compared to the original ScreenSharing.app:
-
-* Optimized for local networks
-* Optimized for public networks (runs smoothly with Tailscale P2P)
-* Fixed language switching
-* Exclusive mouse support
-* Debug HUD support
-* Interactions optimized for iOS and iPadOS
-
-2. Apple VNC server implementation on iOS and iPadOS
-
-* Requires iOS 27 (Xcode DeviceHub); no jailbreak or TrollStore required (though sideloading is obviously necessary)
-* Based on the iOS developer debugging protocol (requires [LocalDevVPN](https://apps.apple.com/app/id6755608044), or [sing-box](https://sing-box.sagernet.org) with `loopback_address`; For reference, an example of a usable configuration: [LocalDevVPN.json](examples/sing-box-loopback-example/LocalDevVPN.json))
-* It can be connected to using the native macOS ScreenSharing.app (note: due to an Apple bug, you must go to Settings > Quality and disable "Full Quality" before adding the configuration)
-* Our client is optimized for it
-
 ## Roadmap
 
 * [x] Add support for macOS
 * [x] Add support for RDP
 * [x] Publish to iOS App Store
-* [ ] Publish to Homebrew
-* [ ] Add support for other operating systems, such as Android, Windows, and Linux
-* [ ] Add a jailbreak version to provide numerous privilege-based improvements
-* [ ] Create a protocol extension to support high refresh rates on Mac, touch passthrough on Mac (similar to Sidecar), Smaller scaling at native quality on Mac, multi-touch support on iOS, and further protocol optimizations
-
-Given the complexity of custom protocols, we are currently focusing on improving the existing experience and expanding support based entirely on the Apple VNC protocol
+* [x] Publish to Homebrew
+* [x] Add support for Android
+* [x] Publish to Google Play
+* [ ] Publish to F-Droid
+* [ ] Add support for Linux / Windows?
 
 ## License
 

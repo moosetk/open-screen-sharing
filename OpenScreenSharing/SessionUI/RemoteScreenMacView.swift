@@ -9,12 +9,14 @@ struct RemoteScreenView: NSViewRepresentable {
     let mode: SessionMode
     let isControlling: Bool
     let isZoomModeOn: Bool
+    let touchesNatively: Bool
 
     init(controller: SessionController) {
         self.controller = controller
         mode = controller.mode
         isControlling = controller.isControlling
         isZoomModeOn = controller.isZoomModeOn
+        touchesNatively = controller.touchesNatively
     }
 
     func makeNSView(context: Context) -> RemoteScreenNSView {
@@ -25,6 +27,7 @@ struct RemoteScreenView: NSViewRepresentable {
         view.setAccessibilityValue(mode == .control ? String(localized: "Controlling") : String(localized: "Observing"))
         view.refreshCursor()
         view.updateSymbolicHotKeys()
+        view.setTakesTouches(touchesNatively && !isZoomModeOn)
     }
 }
 
@@ -34,12 +37,25 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
     private static let pointsPerLine: CGFloat = 10
     private static let wheelPointsPerZoomDoubling: CGFloat = 100
     private static let defaultPictureSize = CGSize(width: 1280, height: 800)
+    private static let cameraHousingRevealHeight: CGFloat = 6
     private static let views = NSHashTable<RemoteScreenNSView>.weakObjects()
 
     private let controller: SessionController
+    private let touchRecognizer: DirectTouchRecognizer
     private let metalLayer = CAMetalLayer()
+    private let loupeLayer = CALayer()
     private var presenter: ScreenPresenter!
     private(set) var isOccluded = false
+    private var fillsScreen = AppSettings.shared.pictureFillsScreen
+    private var toolbarWindowObservation: NSKeyValueObservation?
+    private weak var fullScreenToolbarWindow: NSWindow?
+    private var hidWindowToolbar = false
+    private var locksMenuBar = false
+    private var cameraHousing: CGRect?
+    private var cameraHousingLocalMonitor: Any?
+    private var cameraHousingGlobalMonitor: Any?
+    private var pointerAtCameraHousingTop = false
+    private var menuBarIsRevealed = false
 
     private var zoom: CGFloat = 1
     private var viewportCenter: CGPoint?
@@ -48,6 +64,7 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
     private var reportedArea: CGSize?
     private var reportedScale: CGFloat?
     private var keyMonitor: Any?
+    private var windowDelegate: DockHidingWindowDelegate?
     private var suspendsSymbolicHotKeys = false
     private var composedText = ""
     private var composedMarkedRange: NSRange?
@@ -83,10 +100,16 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
 
     init(controller: SessionController) {
         self.controller = controller
+        touchRecognizer = DirectTouchRecognizer(controller: controller)
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         metalLayer.backgroundColor = NSColor.black.cgColor
+        loupeLayer.isHidden = true
+        loupeLayer.borderWidth = LoupeSpot.borderWidth
+        loupeLayer.borderColor = CGColor(gray: 1, alpha: 0.85)
+        loupeLayer.actions = ["bounds": NSNull(), "position": NSNull(), "hidden": NSNull()]
+        metalLayer.addSublayer(loupeLayer)
         presenter = ScreenPresenter(screen: self, controller: controller, layer: metalLayer)
         controller.screen = self
         Self.views.add(self)
@@ -112,8 +135,8 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
 
     deinit {
         MainActor.assumeIsolated {
-            if let keyMonitor {
-                NSEvent.removeMonitor(keyMonitor)
+            for monitor in [keyMonitor, cameraHousingLocalMonitor, cameraHousingGlobalMonitor].compactMap(\.self) {
+                NSEvent.removeMonitor(monitor)
             }
             if isPointerLocked {
                 CGAssociateMouseAndMouseCursorPosition(1)
@@ -121,6 +144,9 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
             }
             if suspendsSymbolicHotKeys {
                 SymbolicHotKeys.resume()
+            }
+            if locksMenuBar {
+                FullScreenCameraHousing.setMenuBarLocked(Self.views.allObjects.contains { $0 !== self && $0.locksMenuBar })
             }
         }
     }
@@ -146,7 +172,13 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         super.viewWillMove(toWindow: newWindow)
         guard let window, newWindow !== window else { return }
         setPointerLocked(false)
+        coverCameraHousing(false)
+        if window.delegate === windowDelegate {
+            window.delegate = windowDelegate?.base
+        }
+        windowDelegate = nil
         NotificationCenter.default.removeObserver(self, name: nil, object: window)
+        NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         DistributedNotificationCenter.default().removeObserver(self)
     }
 
@@ -166,6 +198,10 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
             updateSymbolicHotKeys()
             return
         }
+        if window.delegate !== windowDelegate {
+            windowDelegate = DockHidingWindowDelegate(base: window.delegate)
+            window.delegate = windowDelegate
+        }
         if !hasSizedWindow, !window.isVisible {
             window.alphaValue = 0
         }
@@ -174,8 +210,11 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         center.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: window)
         center.addObserver(self, selector: #selector(windowOcclusionDidChange), name: NSWindow.didChangeOcclusionStateNotification, object: window)
         center.addObserver(self, selector: #selector(windowScreenDidChange), name: NSWindow.didChangeScreenNotification, object: window)
+        center.addObserver(self, selector: #selector(windowScreenDidChange), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        center.addObserver(self, selector: #selector(windowDidMove), name: NSWindow.didMoveNotification, object: window)
         center.addObserver(self, selector: #selector(windowFullScreenDidChange), name: NSWindow.didEnterFullScreenNotification, object: window)
         center.addObserver(self, selector: #selector(windowFullScreenDidChange), name: NSWindow.didExitFullScreenNotification, object: window)
+        center.addObserver(self, selector: #selector(windowWillExitFullScreen), name: NSWindow.willExitFullScreenNotification, object: window)
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(keyboardSourceDidChange), name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
             object: nil, suspensionBehavior: .deliverImmediately
@@ -213,6 +252,9 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         super.setFrameSize(newSize)
         updateDrawableSize()
         geometryDidChange()
+        if controller.isFullScreen {
+            coverCameraHousing(true)
+        }
         if controller.scaleMode == .actualSize {
             applyScale(.actualSize)
         }
@@ -307,6 +349,30 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         return views.allObjects.contains { $0.window === window }
     }
 
+    static func fillsCameraHousing(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return views.allObjects.contains { $0.window === window && $0.fillsScreen }
+    }
+
+    static func updateFillsScreen(_ fills: Bool) {
+        for view in views.allObjects {
+            view.setFillsScreen(fills)
+        }
+    }
+
+    private func setFillsScreen(_ fills: Bool) {
+        guard fills != fillsScreen else { return }
+        fillsScreen = fills
+        guard controller.isFullScreen, let window else { return }
+        if !fills {
+            coverCameraHousing(false)
+        }
+        FullScreenCameraHousing.update(window)
+        coverCameraHousing(controller.isFullScreen)
+        geometryDidChange()
+        setNeedsRender()
+    }
+
     static func focusWindow(showing route: SessionRoute) -> Bool {
         let shown = views.allObjects.first { view in
             if let id = route.computerID, let computerID = view.controller.computerID {
@@ -332,6 +398,8 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         controller.syncCapsLock(NSEvent.modifierFlags.contains(.capsLock))
         updatePointerLock()
         updateSymbolicHotKeys()
+        updatePointerAtCameraHousingTop()
+        updateMenuBar()
     }
 
     @objc private func windowDidResignKey() {
@@ -349,6 +417,8 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         systemPointerLocation = nil
         controller.pointerLeftScreen()
         updateSymbolicHotKeys()
+        updatePointerAtCameraHousingTop()
+        updateMenuBar()
         setNeedsRender()
     }
 
@@ -375,6 +445,8 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         guard let window else { return }
         isOccluded = !window.occlusionState.contains(.visible)
         controller.setScreenVisible(!isOccluded)
+        updatePointerAtCameraHousingTop()
+        updateMenuBar()
         if isOccluded {
             presenter.pause()
         } else {
@@ -386,12 +458,146 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         guard let screen = window?.screen else { return }
         controller.displaySupportsHDR = screen.maximumPotentialExtendedDynamicRangeColorComponentValue > 1
         presenter.setRefreshRate(screen.maximumFramesPerSecond)
+        let fullScreen = controller.isFullScreen
+        coverCameraHousing(fullScreen)
+        updateLetterbox()
+        if fullScreen {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.coverCameraHousing(self.controller.isFullScreen)
+                self.updateLetterbox()
+            }
+        }
+    }
+
+    @objc private func windowDidMove() {
+        guard controller.isFullScreen else { return }
+        coverCameraHousing(true)
     }
 
     @objc private func windowFullScreenDidChange() {
         let fullScreen = window?.styleMask.contains(.fullScreen) ?? false
         controller.isFullScreen = fullScreen
+        coverCameraHousing(fullScreen)
         updateLetterbox()
+    }
+
+    @objc private func windowWillExitFullScreen() {
+        controller.isFullScreen = false
+        coverCameraHousing(false)
+    }
+
+    private func coverCameraHousing(_ fullScreen: Bool) {
+        guard let window else { return }
+        let toolbarWindow = window.childWindows?.first { $0.className == "NSToolbarFullScreenWindow" }
+        guard fullScreen, let housing = FullScreenCameraHousing.housing(coveredBy: window), let toolbarWindow else {
+            let hadLoupe = !loupeLayer.isHidden
+            loupeLayer.isHidden = true
+            for monitor in [cameraHousingLocalMonitor, cameraHousingGlobalMonitor].compactMap(\.self) {
+                NSEvent.removeMonitor(monitor)
+            }
+            cameraHousingLocalMonitor = nil
+            cameraHousingGlobalMonitor = nil
+            toolbarWindowObservation = nil
+            pointerAtCameraHousingTop = false
+            menuBarIsRevealed = false
+            cameraHousing = nil
+            setMenuBarLocked(false)
+            for barWindow in [fullScreenToolbarWindow, toolbarWindow] {
+                barWindow?.contentView?.isHidden = false
+                barWindow?.ignoresMouseEvents = false
+            }
+            fullScreenToolbarWindow = nil
+            window.level = .normal
+            if hidWindowToolbar, let toolbar = window.toolbar {
+                toolbar.isVisible = true
+                hidWindowToolbar = !toolbar.isVisible
+            }
+            if hadLoupe {
+                setNeedsRender()
+            }
+            return
+        }
+        if let toolbar = window.toolbar, toolbar.isVisible {
+            toolbar.isVisible = false
+            if !toolbar.isVisible {
+                hidWindowToolbar = true
+            }
+        }
+        let pointerEvents: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+        if cameraHousingLocalMonitor == nil {
+            cameraHousingLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: pointerEvents) { [weak self] event in
+                self?.updatePointerAtCameraHousingTop()
+                return event
+            }
+        }
+        if cameraHousingGlobalMonitor == nil {
+            cameraHousingGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: pointerEvents) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.updatePointerAtCameraHousingTop()
+                }
+            }
+        }
+        guard housing != cameraHousing || toolbarWindow !== fullScreenToolbarWindow else {
+            updatePointerAtCameraHousingTop()
+            updateMenuBar()
+            return
+        }
+        toolbarWindowObservation = nil
+        menuBarIsRevealed = false
+        if fullScreenToolbarWindow !== toolbarWindow {
+            fullScreenToolbarWindow?.contentView?.isHidden = false
+            fullScreenToolbarWindow?.ignoresMouseEvents = false
+        }
+        cameraHousing = housing
+        pointerAtCameraHousingTop = isPointerAtCameraHousingTop
+        fullScreenToolbarWindow = toolbarWindow
+        toolbarWindowObservation = toolbarWindow.observe(\.alphaValue, options: .initial) { [weak self] toolbarWindow, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let revealed = toolbarWindow.alphaValue > 0
+                let changed = revealed != self.menuBarIsRevealed
+                self.menuBarIsRevealed = revealed
+                if !revealed {
+                    self.pointerAtCameraHousingTop = self.isPointerAtCameraHousingTop
+                }
+                self.updateMenuBar()
+                if changed {
+                    self.setNeedsRender()
+                }
+            }
+        }
+    }
+
+    private var isPointerAtCameraHousingTop: Bool {
+        guard let cameraHousing, !isPointerLocked else { return false }
+        let point = NSEvent.mouseLocation
+        return point.x >= cameraHousing.minX && point.x <= cameraHousing.maxX
+            && point.y >= cameraHousing.maxY - Self.cameraHousingRevealHeight && point.y <= cameraHousing.maxY + 2
+    }
+
+    private func setMenuBarLocked(_ locked: Bool) {
+        guard locked != locksMenuBar else { return }
+        locksMenuBar = locked
+        FullScreenCameraHousing.setMenuBarLocked(Self.views.allObjects.contains { $0.locksMenuBar })
+    }
+
+    private func updateMenuBar() {
+        guard cameraHousing != nil else {
+            setMenuBarLocked(false)
+            return
+        }
+        window?.level = menuBarIsRevealed ? .normal : FullScreenCameraHousing.windowLevel
+        fullScreenToolbarWindow?.contentView?.isHidden = !menuBarIsRevealed
+        fullScreenToolbarWindow?.ignoresMouseEvents = !menuBarIsRevealed
+        setMenuBarLocked(!isOccluded && !menuBarIsRevealed && !pointerAtCameraHousingTop)
+    }
+
+    private func updatePointerAtCameraHousingTop() {
+        let atTop = isPointerAtCameraHousingTop
+        guard atTop != pointerAtCameraHousingTop else { return }
+        pointerAtCameraHousingTop = atTop
+        updateMenuBar()
     }
 
     private func setNeedsRender() {
@@ -606,6 +812,38 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         return remoteCursor.map { ($0.drawn, drawsCursorLocally) }
     }
 
+    func loupe(for icon: CGRect?) -> LoupeSpot? {
+        guard let window, let cameraHousing, !menuBarIsRevealed, let icon, bounds.intersects(icon) else {
+            loupeLayer.isHidden = true
+            return nil
+        }
+        let occlusion = convert(window.convertFromScreen(cameraHousing), from: nil)
+        guard imageRect.intersects(occlusion),
+            let spot = ScreenObstructions(occlusions: [occlusion]).loupe(for: icon, in: bounds)
+        else {
+            loupeLayer.isHidden = true
+            return nil
+        }
+        let scale = backingScale
+        func pixelAligned(_ rect: CGRect) -> CGRect {
+            CGRect(
+                x: (rect.minX * scale).rounded() / scale, y: (rect.minY * scale).rounded() / scale,
+                width: (rect.width * scale).rounded() / scale, height: (rect.height * scale).rounded() / scale)
+        }
+        let aligned = LoupeSpot(source: pixelAligned(spot.source), frame: pixelAligned(spot.frame))
+        guard bounds.contains(aligned.frame) else {
+            loupeLayer.isHidden = true
+            return nil
+        }
+        let border = aligned.frame.insetBy(dx: -LoupeSpot.borderWidth, dy: -LoupeSpot.borderWidth)
+        loupeLayer.frame =
+            metalLayer.isGeometryFlipped
+            ? border
+            : CGRect(x: border.minX, y: metalLayer.bounds.height - border.maxY, width: border.width, height: border.height)
+        loupeLayer.isHidden = false
+        return aligned
+    }
+
     private func updateRemoteCursor(_ shape: CursorShape?, visible: Bool, scale: CGFloat) {
         var changed = visible != remoteCursorVisible
         remoteCursorVisible = visible
@@ -671,16 +909,18 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
 
     override func mouseEntered(with event: NSEvent) {
         systemPointerLocation = convert(event.locationInWindow, from: nil)
+        updatePointerAtCameraHousingTop()
         refreshCursor()
     }
 
     override func mouseExited(with event: NSEvent) {
         guard !isPointerLocked else { return }
         systemPointerLocation = nil
+        updatePointerAtCameraHousingTop()
         if clickedButtons.isEmpty {
             controller.pointerLeftScreen()
         }
-        if drawsCursorLocally {
+        if drawsCursorLocally || !loupeLayer.isHidden {
             setNeedsRender()
         }
     }
@@ -715,6 +955,7 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         }
         let location = convert(event.locationInWindow, from: nil)
         systemPointerLocation = location
+        updatePointerAtCameraHousingTop()
         if clickedButtons == [.primary], !bounds.contains(location), let offer = controller.takeRemoteDrag() {
             controller.cancelRemoteDrag()
             clickedButtons = []
@@ -894,7 +1135,7 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         }
         if magnifyGoesToMac {
             guard let phase = GesturePhase(event.phase) else { return }
-            controller.magnify(at: controller.pointerPosition, by: event.magnification, phase: phase)
+            controller.magnify(by: event.magnification, phase: phase)
             return
         }
         let location = convert(event.locationInWindow, from: nil)
@@ -906,7 +1147,7 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
             rotateGoesToMac = controller.sendsGesturesToMac && !controller.isZoomModeOn
         }
         guard rotateGoesToMac, let phase = GesturePhase(event.phase) else { return }
-        controller.rotate(at: controller.pointerPosition, degrees: Double(event.rotation), phase: phase)
+        controller.rotate(degrees: Double(event.rotation), phase: phase)
     }
 
     override func smartMagnify(with event: NSEvent) {
@@ -914,6 +1155,23 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
         toggleZoom(at: convert(event.locationInWindow, from: nil))
     }
 
+
+    // AppKit hands the touches of a display to gesture recognizers only: __NSSendTouchEventToViews returns
+    // unless the device is the Touch Bar, so the touches methods of NSResponder never see them. A recognizer
+    // on the view that allows direct touches also changes which mouse emulation recognizers the view gets,
+    // whether or not it is enabled
+    // (AppKit 2775.20.133, macOS 27.2.1 26B131, UUID 84D3429A-075D-366D-95D1-36B2D44E8B5D,
+    // __NSSendTouchEventToViews 0x18a933158..0x18a933164,
+    // -[NSView _gestureRecognizersViewConfigForTouch] 0x18a93f264..0x18a93f380).
+    func setTakesTouches(_ takes: Bool) {
+        guard takes != (touchRecognizer.view != nil) else { return }
+        if takes {
+            addGestureRecognizer(touchRecognizer)
+        } else {
+            touchRecognizer.cancelTouches()
+            removeGestureRecognizer(touchRecognizer)
+        }
+    }
 
     func setLocksPointer(_ locks: Bool) {
         if !controller.isPointerLockOn { isPointerReleased = false }
@@ -969,6 +1227,7 @@ final class RemoteScreenNSView: NSView, RemoteScreen {
                 controller.setPressedButtons([])
             }
         }
+        updatePointerAtCameraHousingTop()
         setNeedsRender()
     }
 
@@ -1230,6 +1489,111 @@ extension RemoteScreenNSView: NSMenuItemValidation {
             return controller.isControlling && NSPasteboard.general.types?.isEmpty == false
         }
         return true
+    }
+}
+
+private final class DirectTouchRecognizer: NSGestureRecognizer {
+    private static let margin: CGFloat = 24
+
+    private let controller: SessionController
+    private var contacts: [(identity: any NSObjectProtocol, id: Int64, location: CGPoint)] = []
+    private var lastID: Int64 = 0
+
+    init(controller: SessionController) {
+        self.controller = controller
+        super.init(target: nil, action: nil)
+        allowedTouchTypes = .direct
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError()
+    }
+
+    override func touchesBegan(with event: NSEvent) {
+        super.touchesBegan(with: event)
+        guard let screen = view as? RemoteScreenNSView else { return }
+        var began: [RemoteTouch] = []
+        for touch in event.touches(matching: .began, in: screen) where !contacts.contains(where: { $0.identity.isEqual(touch.identity) }) {
+            let location = touch.location(in: screen)
+            guard screen.imageRect.insetBy(dx: -Self.margin, dy: -Self.margin).contains(location) else { continue }
+            lastID += 1
+            contacts.append((touch.identity, lastID, screen.imagePoint(for: location)))
+            began.append(RemoteTouch(id: lastID, phase: .began, location: contacts[contacts.count - 1].location))
+        }
+        if !began.isEmpty {
+            controller.stopScrollMomentum()
+            screen.window?.makeFirstResponder(screen)
+            controller.sendTouches(began)
+        }
+        if state == .possible {
+            state = contacts.isEmpty ? .failed : .began
+        }
+    }
+
+    override func touchesMoved(with event: NSEvent) {
+        super.touchesMoved(with: event)
+        let moved = tracked(event, in: .moved, as: .moved)
+        guard !moved.isEmpty else { return }
+        controller.sendTouches(moved)
+        state = .changed
+    }
+
+    override func touchesEnded(with event: NSEvent) {
+        super.touchesEnded(with: event)
+        let ended = tracked(event, in: .ended, as: .ended)
+        guard !ended.isEmpty else { return }
+        contacts.removeAll { contact in ended.contains { $0.id == contact.id } }
+        controller.sendTouches(ended)
+        state = contacts.isEmpty ? .ended : .changed
+    }
+
+    override func touchesCancelled(with event: NSEvent) {
+        super.touchesCancelled(with: event)
+        guard !contacts.isEmpty else { return }
+        cancelTouches()
+        state = .cancelled
+    }
+
+    override func reset() {
+        super.reset()
+        cancelTouches()
+    }
+
+    func cancelTouches() {
+        controller.sendTouches(contacts.map { RemoteTouch(id: $0.id, phase: .cancelled, location: $0.location) })
+        contacts = []
+    }
+
+    private func tracked(_ event: NSEvent, in phase: NSTouch.Phase, as remotePhase: TouchPhase) -> [RemoteTouch] {
+        guard let screen = view as? RemoteScreenNSView else { return [] }
+        return event.touches(matching: phase, in: screen).compactMap { touch in
+            guard let index = contacts.firstIndex(where: { $0.identity.isEqual(touch.identity) }) else { return nil }
+            contacts[index].location = screen.imagePoint(for: touch.location(in: screen))
+            return RemoteTouch(id: contacts[index].id, phase: remotePhase, location: contacts[index].location)
+        }
+    }
+}
+
+private final class DockHidingWindowDelegate: NSObject, NSWindowDelegate {
+    nonisolated(unsafe) weak var base: (any NSWindowDelegate)?
+
+    init(base: (any NSWindowDelegate)?) {
+        self.base = base
+    }
+
+    nonisolated override func responds(to selector: Selector!) -> Bool {
+        super.responds(to: selector) || base?.responds(to: selector) == true
+    }
+
+    nonisolated override func forwardingTarget(for selector: Selector!) -> Any? {
+        base
+    }
+
+    func window(_ window: NSWindow, willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions)
+        -> NSApplication.PresentationOptions
+    {
+        let options = base?.window?(window, willUseFullScreenPresentationOptions: proposedOptions) ?? proposedOptions
+        return options.subtracting(.autoHideDock).union(.hideDock)
     }
 }
 

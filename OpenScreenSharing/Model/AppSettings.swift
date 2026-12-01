@@ -2,6 +2,8 @@ import Foundation
 import Perception
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 @Perceptible
@@ -13,6 +15,8 @@ final class AppSettings {
         static let cursorStyle = "cursorStyle"
         static let pinchZooms = "pinchZooms"
         static let pictureFillsScreen = "pictureFillsScreen"
+        static let usesTabBar = "usesTabBar"
+        static let floatingToolbarAnchor = "floatingToolbarAnchor"
         static let computerLayout = "computerLayout"
         static let computerOrder = "computerOrder"
         static let seenTutorials = "seenTutorials"
@@ -26,13 +30,28 @@ final class AppSettings {
         didSet { store.set(cursorStyle, for: Key.cursorStyle) }
     }
 
+    var pictureFillsScreen: Bool {
+        didSet {
+            store.set(pictureFillsScreen, for: Key.pictureFillsScreen)
+            #if os(macOS)
+            MainActor.assumeIsolated {
+                RemoteScreenNSView.updateFillsScreen(pictureFillsScreen)
+            }
+            #endif
+        }
+    }
+
     #if os(iOS)
     var pinchZooms: Bool {
         didSet { store.set(pinchZooms, for: Key.pinchZooms) }
     }
 
-    var pictureFillsScreen: Bool {
-        didSet { store.set(pictureFillsScreen, for: Key.pictureFillsScreen) }
+    var usesTabBar: Bool {
+        didSet { store.set(usesTabBar, for: Key.usesTabBar) }
+    }
+
+    var floatingToolbarAnchor: FloatingToolbarAnchor {
+        didSet { store.set(floatingToolbarAnchor, for: Key.floatingToolbarAnchor) }
     }
 
     static var offersFullScreen: Bool {
@@ -45,6 +64,12 @@ final class AppSettings {
         default:
             return false
         }
+    }
+    #else
+    private var hasCameraHousing: Bool
+
+    static var offersFullScreen: Bool {
+        shared.hasCameraHousing
     }
     #endif
 
@@ -65,13 +90,29 @@ final class AppSettings {
     init() {
         showsDebugInfo = store.value(Bool.self, for: Key.showsDebugInfo) ?? false
         cursorStyle = store.value(CursorStyle.self, for: Key.cursorStyle) ?? .system
+        pictureFillsScreen = store.value(Bool.self, for: Key.pictureFillsScreen) ?? true
         #if os(iOS)
         pinchZooms = store.value(Bool.self, for: Key.pinchZooms) ?? (UIDevice.current.userInterfaceIdiom == .phone)
-        pictureFillsScreen = store.value(Bool.self, for: Key.pictureFillsScreen) ?? true
+        usesTabBar = store.value(Bool.self, for: Key.usesTabBar) ?? false
+        floatingToolbarAnchor = store.value(FloatingToolbarAnchor.self, for: Key.floatingToolbarAnchor) ?? FloatingToolbarAnchor()
+        #else
+        hasCameraHousing = FullScreenCameraHousing.isAvailable
         #endif
         computerLayout = store.value(ComputerLayout.self, for: Key.computerLayout) ?? .grid
         computerOrder = store.value([UUID].self, for: Key.computerOrder) ?? []
         seenTutorials = store.value(Set<SessionTutorial>.self, for: Key.seenTutorials) ?? []
+        #if os(macOS)
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                let available = FullScreenCameraHousing.isAvailable
+                if self?.hasCameraHousing != available {
+                    self?.hasCameraHousing = available
+                }
+            }
+        }
+        #endif
     }
 }
 

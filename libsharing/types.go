@@ -63,6 +63,7 @@ const (
 	StateChoosingSession    int32 = 4
 	StateConnected          int32 = 5
 	StateDisconnected       int32 = 6
+	StateAwaitingDisplay    int32 = 7
 )
 
 const (
@@ -83,6 +84,8 @@ const (
 	ErrorOwnScreen int32 = 10
 
 	ErrorCertificateChanged int32 = 11
+
+	ErrorTakenOver int32 = 12
 )
 
 const (
@@ -140,8 +143,6 @@ type SessionOptions struct {
 
 	DecoderMaxPixelRate int64
 
-	MaximumFrameRate int32
-
 	UpdateRate int32
 
 	AwaitVirtualDisplay bool
@@ -149,6 +150,8 @@ type SessionOptions struct {
 	KeepAlive bool
 
 	DisableUDP bool
+
+	CacheName string
 
 	CacheDirectory string
 }

@@ -120,11 +120,18 @@ private struct ClipboardCommandItems: View {
 }
 
 private struct ViewCommandItems: View {
+    private let settings = AppSettings.shared
     let session: SessionController?
 
     var body: some View {
         WithPerceptionTracking {
             Section {
+                #if os(macOS)
+                if AppSettings.offersFullScreen {
+                    Toggle("Full Screen", isOn: Binding(get: { settings.pictureFillsScreen }, set: { settings.pictureFillsScreen = $0 }))
+                        .modifier(ActionShortcut(action: .fullScreen))
+                }
+                #endif
                 Toggle("Zoom Mode", isOn: Binding(get: { session?.isZoomModeOn ?? false }, set: { session?.setZoomMode($0) }))
                     .modifier(ActionShortcut(action: .zoomMode))
                     .disabled(session == nil)
@@ -216,12 +223,10 @@ private struct ControlCommandItems: View {
     var body: some View {
         WithPerceptionTracking {
             Section {
-                #if os(iOS)
                 if let session, SessionCommand.nativeTouch.isOffered(by: session) {
                     Toggle("Native Touch", isOn: Binding(get: { session.isNativeTouchOn }, set: { session.setNativeTouch($0) }))
                         .disabled(!controlling)
                 }
-                #endif
                 Toggle("Observe Mode", isOn: Binding(get: { session?.mode == .observe }, set: { session?.setMode($0 ? .observe : .control) }))
                     .modifier(ActionShortcut(action: .observe))
                     .disabled(session.map { !SessionCommand.observe.isOffered(by: $0) || !SessionCommand.observe.isEnabled(in: $0) } ?? true)
@@ -242,13 +247,7 @@ private struct ControlCommandItems: View {
                 }
                 .disabled(!controlling)
             }
-            if session?.platform == .iOS {
-                Section {
-                    deviceButton(.home, shortcut: .home) { $0.perform(.showDesktop) }
-                    deviceButton(.appSwitcher, shortcut: .appSwitcher) { $0.perform(.missionControl) }
-                    deviceButton(.lock, shortcut: .lock) { $0.sendChord(.sideButton) }
-                }
-            } else if session?.platform != .pc {
+            if session?.info.platform != .pc {
                 Section {
                     ForEach(SystemCommand.allCases) { command in
                         WithPerceptionTracking {
@@ -260,14 +259,6 @@ private struct ControlCommandItems: View {
                 }
             }
         }
-    }
-
-    private func deviceButton(_ command: SessionCommand, shortcut: ShortcutAction, action: @escaping (SessionController) -> Void) -> some View {
-        Button(String(localized: command.title)) {
-            if let session { action(session) }
-        }
-        .modifier(ActionShortcut(action: shortcut))
-        .disabled(session.map { !command.isOffered(by: $0) || !command.isEnabled(in: $0) } ?? true)
     }
 }
 

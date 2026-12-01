@@ -7,6 +7,9 @@ INSTALLER_SIGN_IDENTITY := 21E03A44ACC2B48753BABB3DAE9B5F9A9CFF0480
 lib:
 	go run ./cmd/internal/build_libsharing
 
+lib_android:
+	go run ./cmd/internal/build_libsharing -target android
+
 build_ios:
 	xcodebuild build -skipMacroValidation -scheme OpenScreenSharing -configuration Debug -destination 'generic/platform=iOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
 
@@ -28,7 +31,7 @@ build_ios_ipa: lib archive_ios_ipa
 archive_ios_ipa:
 	rm -rf build/OpenScreenSharing-Sideload.xcarchive build/Payload build/OpenScreenSharing.ipa
 	xcodebuild archive -skipMacroValidation $(XCODEBUILD_FLAGS) -scheme OpenScreenSharing -configuration Release -destination 'generic/platform=iOS' -archivePath build/OpenScreenSharing-Sideload.xcarchive \
-		CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS=SIDELOAD APP_INFOPLIST_FILE=OpenScreenSharing/Info-Server.plist EXCLUDED_SOURCE_FILE_NAMES='$$(SRCROOT)/OpenScreenSharing/Demo/*.jpg' | xcbeautify
+		CODE_SIGNING_ALLOWED=NO | xcbeautify
 	mkdir build/Payload
 	cp -R build/OpenScreenSharing-Sideload.xcarchive/Products/Applications/Screen\ Sharing.app build/Payload/
 	cd build && zip -qry OpenScreenSharing.ipa Payload
@@ -45,9 +48,13 @@ altstore_source:
 	sips --cropToHeightWidth 512 512 build/altstore/icon.png > /dev/null
 	go run ./cmd/internal/build_altstore_source
 
-.PHONY: screenshots
-screenshots:
-	go run ./cmd/internal/screenshots
+.PHONY: screenshots_ios
+screenshots_ios:
+	go run ./cmd/internal/screenshots $(SCREENSHOT_FLAGS)
+
+.PHONY: screenshots_android
+screenshots_android:
+	go run ./cmd/internal/screenshots_android $(SCREENSHOT_FLAGS)
 
 build_macos:
 	xcodebuild build -skipMacroValidation -scheme OpenScreenSharing -configuration Debug -destination 'generic/platform=macOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
@@ -84,6 +91,29 @@ notarize_macos_pkg:
 	xcrun notarytool submit build/OpenScreenSharing.pkg --wait --keychain-profile "notarytool-password"
 	xcrun stapler staple build/OpenScreenSharing.pkg
 
+build_android:
+	./gradlew :OpenScreenSharingAndroid:assembleDebug --console=plain 2>&1 | grep -A 3 -e "^e: " -e "BUILD SUCCESSFUL" -e "BUILD FAILED" -e "What went wrong"
+
+install_android:
+	./gradlew :OpenScreenSharingAndroid:installDebug --console=plain 2>&1 | grep -A 3 -e "^e: " -e "BUILD SUCCESSFUL" -e "BUILD FAILED" -e "What went wrong"
+
+release_android: lib_android strings_android archive_android upload_android
+
+upload_android:
+	./gradlew :OpenScreenSharingAndroid:publishReleaseBundle --console=plain -q $(GRADLE_FLAGS)
+
+archive_android:
+	rm -f build/OpenScreenSharing-*.apk
+	./gradlew :OpenScreenSharingAndroid:assembleRelease --console=plain -q $(GRADLE_FLAGS)
+	mkdir -p build
+	for abi in arm64-v8a armeabi-v7a x86_64 universal; do \
+		cp OpenScreenSharingAndroid/build/outputs/apk/release/OpenScreenSharing-$$abi-release.apk build/OpenScreenSharing-$$abi.apk; \
+	done
+
+strings_android:
+	go run ./cmd/internal/build_android_strings
+
 fmt:
 	gofumpt -l -w cmd libsharing internal
-	go run ./cmd/internal/format_xcstrings $$(find OpenScreenSharing -name '*.xcstrings')
+	go run ./cmd/internal/format_xcstrings $$(find OpenScreenSharing -name '*.xcstrings') OpenScreenSharingAndroid/Localizable.xcstrings
+	./gradlew spotlessApply --console=plain -q

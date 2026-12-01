@@ -10,9 +10,7 @@ final class HomeRequest {
     enum Pending: Equatable {
         case newConnection
         case settings
-        #if os(iOS) && (DEBUG || SIDELOAD)
-        case server
-        #endif
+        case connect(SessionRoute)
     }
 
     static let shared = HomeRequest()
@@ -21,7 +19,6 @@ final class HomeRequest {
 
 enum HomeTab: Hashable {
     case connections
-    case server
     case settings
 }
 
@@ -47,9 +44,7 @@ struct HomeView: View {
     @State private var linkLookup: LinkLookup?
     #if os(iOS)
     @State private var tutorials = SessionTutorial.unseen
-    #endif
-    #if os(iOS) && (DEBUG || SIDELOAD)
-    private let server = ServerController.shared
+    @State private var tabs = SessionTabs()
     #endif
     private let homeRequest = HomeRequest.shared
 
@@ -89,11 +84,18 @@ struct HomeView: View {
                 }
                 .modifier(StorageNoticeAlert())
             }
-            .background {
-                if let activeSession {
-                    Color.clear.focusedSceneValue(\.sessionController, activeSession)
+            .fullScreenCover(isPresented: .constant(!tabs.sessions.isEmpty)) {
+                if #available(iOS 17, *) {
+                    SessionTabsView(tabs: tabs)
+                        .modifier(StorageNoticeAlert())
                 }
             }
+            .background {
+                if let session = activeSession ?? tabs.selected {
+                    Color.clear.focusedSceneValue(\.sessionController, session)
+                }
+            }
+            .onChangeCompat(of: tabs.sessions.isEmpty) { watchConnections() }
             #endif
             .modifier(StorageNoticeAlert())
             .alert($alert)
@@ -135,9 +137,7 @@ struct HomeView: View {
                 switch pending {
                 case .newConnection: newConnection()
                 case .settings: selection = .settings
-                #if os(iOS) && (DEBUG || SIDELOAD)
-                case .server: selection = .server
-                #endif
+                case .connect(let route): connect(route)
                 }
             }
     }
@@ -153,15 +153,6 @@ struct HomeView: View {
                             computersView
                         }
                     }
-                    #if DEBUG || SIDELOAD
-                    Tab("Server", systemImage: ServerFeature.systemImage, value: HomeTab.server) {
-                        NavigationStackCompat {
-                            serverView
-                        }
-                    }
-                    .badge(isServerRunning ? Text(verbatim: "") : nil)
-                    .accessibilityValue(Text("Running"), isEnabled: isServerRunning)
-                    #endif
                     Tab("Settings", systemImage: "gearshape", value: HomeTab.settings) {
                         NavigationStackCompat {
                             SettingsView()
@@ -176,15 +167,6 @@ struct HomeView: View {
                     }
                     .tabItem { Label("Connections", systemImage: "desktopcomputer") }
                     .tag(HomeTab.connections)
-                    #if DEBUG || SIDELOAD
-                    NavigationStackCompat {
-                        serverView
-                    }
-                    .tabItem { Label("Server", systemImage: ServerFeature.systemImage) }
-                    .tag(HomeTab.server)
-                    .badge(isServerRunning ? Text(verbatim: "") : nil)
-                    .accessibilityValue(isServerRunning ? Text("Running") : Text(verbatim: ""))
-                    #endif
                     NavigationStackCompat {
                         SettingsView()
                     }
@@ -215,23 +197,6 @@ struct HomeView: View {
         #endif
     }
 
-    #if os(iOS) && (DEBUG || SIDELOAD)
-    @ViewBuilder
-    private var serverView: some View {
-        if ServerFeature.isAvailable {
-            ServerView()
-        } else {
-            ServerUnavailableView()
-        }
-    }
-    #endif
-
-    #if os(iOS) && (DEBUG || SIDELOAD)
-    private var isServerRunning: Bool {
-        server.phase.isRunning
-    }
-    #endif
-
     private var computersView: ComputersView {
         #if os(iOS)
         let openInNewWindow = openSessionWindow
@@ -252,7 +217,12 @@ struct HomeView: View {
     }
 
     private func watchConnections() {
-        setWatchingConnections(scenePhase != .background && activeSession == nil && selection == .connections)
+        #if os(iOS)
+        let showsSession = activeSession != nil || !tabs.sessions.isEmpty
+        #else
+        let showsSession = activeSession != nil
+        #endif
+        setWatchingConnections(scenePhase != .background && !showsSession && selection == .connections)
     }
 
     private func setWatchingConnections(_ watching: Bool) {
@@ -271,7 +241,9 @@ struct HomeView: View {
         linkLookup?.task.cancel()
         linkLookup = nil
         #if os(iOS)
-        if activeSession != nil, let openSessionWindow {
+        if SessionTabs.isOffered, AppSettings.shared.usesTabBar {
+            tabs.open(route)
+        } else if activeSession != nil, let openSessionWindow {
             openSessionWindow(route)
         } else {
             activeSession = SessionController(route: route)
@@ -318,7 +290,7 @@ struct HomeView: View {
         linkLookup?.task.cancel()
         linkLookup = nil
         guard let link = RemoteLink(string: url.absoluteString) else {
-            alert = AlertState(String(localized: "Couldn’t Open the Link"), errorMessage: String(localized: "“\(url.absoluteString)” isn’t a valid address."))
+            alert = AlertState(title: String(localized: "Couldn’t Open Link"), message: String(localized: "“\(url.absoluteString)” isn’t a valid address."))
             return
         }
         guard let serviceName = link.address.bonjourServiceName else {
@@ -338,7 +310,7 @@ struct HomeView: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 linkLookup = nil
-                alert = AlertState(String(localized: "Couldn’t Open the Link"), error: error)
+                alert = AlertState(String(localized: "Couldn’t Open Link"), error: error)
             }
         }
         linkLookup = LinkLookup(name: serviceName, task: task)

@@ -5,7 +5,7 @@ import QuartzCore
 import Libsharing
 import os
 
-nonisolated final class LibsharingRemoteSession: @unchecked Sendable {
+nonisolated final class LibsharingRemoteSession: RemoteSession, @unchecked Sendable {
     private let configuration: SessionConfiguration
     private let lock = NSLock()
     private let session: LibsharingSession?
@@ -26,7 +26,7 @@ nonisolated final class LibsharingRemoteSession: @unchecked Sendable {
         options.protocol = configuration.remoteProtocol == .rdp ? LibsharingProtocolRDP : LibsharingProtocolRFB
         options.platform =
             switch configuration.platform {
-            case .mac, .iOS: LibsharingPlatformMac
+            case .mac: LibsharingPlatformMac
             case .pc: LibsharingPlatformPC
             case nil: LibsharingPlatformUnknown
             }
@@ -43,11 +43,11 @@ nonisolated final class LibsharingRemoteSession: @unchecked Sendable {
         options.sharedClipboard = configuration.sharesClipboard
         options.clientName = configuration.clientName
         options.decoderMaxPixelRate = DecoderCapabilities.current.maximumPixelRate
-        options.maximumFrameRate = Int32(configuration.networkConfiguration.maximumFrameRate.rawValue)
         options.updateRate = Int32(configuration.updateRate)
         options.awaitVirtualDisplay = configuration.awaitsVirtualDisplay
         options.keepAlive = configuration.keepsAlive
         options.disableUDP = configuration.disablesUDP
+        options.cacheName = configuration.cacheName
         options.cacheDirectory = AppDirectory.caches.path
 
         let handler = LibsharingHandler(delegate: delegate, remoteProtocol: configuration.remoteProtocol, platform: configuration.platform)
@@ -296,6 +296,7 @@ nonisolated final class LibsharingRemoteSession: @unchecked Sendable {
         lock.unlock()
         options.videoMode = network.usesCoreDevice ? LibsharingVideoModeCoreDevice : LibsharingVideoModeRemoteDesktop
         options.bands = Int32(network.bands)
+        options.maximumBitrate = network.maximumBitrate
         options.immediatePlayout = network.schedulesPresentation
         return options
     }
@@ -392,7 +393,7 @@ nonisolated final class LibsharingRemoteSession: @unchecked Sendable {
     func statistics() -> SessionStatistics? {
         guard let statistics = session?.statistics() else { return nil }
         return SessionStatistics(
-            roundTripMilliseconds: statistics.roundTripMilliseconds,
+            roundTripMilliseconds: statistics.roundTripKnown ? statistics.roundTripMilliseconds : nil,
             receivedBytes: statistics.receivedBytes,
             encoding: statistics.encoding.isEmpty ? nil : statistics.encoding,
             packets: statistics.udp ? PacketStatistics(received: statistics.packets, expected: statistics.packetsExpected) : nil,
@@ -554,6 +555,8 @@ nonisolated private final class LibsharingHandler: NSObject, LibsharingSessionHa
                 delegate.sessionPhaseChanged(.failed(SessionFailure(.certificateChanged(fingerprint: fingerprint), message: text)))
             case LibsharingErrorUnverifiedServer:
                 delegate.sessionPhaseChanged(.failed(SessionFailure(.unverifiedServer, message: text)))
+            case LibsharingErrorTakenOver:
+                delegate.sessionPhaseChanged(.failed(SessionFailure(.takenOver, message: text)))
             default:
                 let started = locked { info.framebufferWidth > 0 }
                 delegate.sessionPhaseChanged(.failed(SessionFailure(started ? .ended : .other, message: text)))
@@ -841,7 +844,6 @@ nonisolated private final class LibsharingHandler: NSObject, LibsharingSessionHa
                 frameEnd: unit.frameEnd,
                 changedBands: Int(unit.changedBands),
                 discontinuity: unit.discontinuity,
-                turns: PictureTurns(Int(unit.turns)),
                 arrival: now - Double(max(unit.holdNanoseconds, 0)) / 1_000_000_000,
                 composed: unit.composed ? now - Double(unit.composeNanoseconds) / 1_000_000_000 : nil
             ))
