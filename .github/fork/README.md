@@ -77,19 +77,25 @@ release + 1) before that version exists as a release. That value is recorded as
 `ignored_nightly_marketing_version` and is not the app version. The fork's own `nightly`
 tag is not consulted.
 
-As of 2026-12-01, upstream release [v1.0.11](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.11)
-is commit `d759656` with `metadata.json` `{"version":"1.0.11","build":81}`. The nightly
-tag points at `4ca2b610` ("Fix the Dock appearing over full screen sessions on macOS"),
-its annotation is `82`, and its metadata is `{"version":"1.0.12","build":82}`. `1.0.12`
-is not a release. An older tree such as `5a85706` no longer contains the current nightly,
-so it stays on the newest release that is an ancestor, [v1.0.6](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.6) (`199d9d1`, build `58`).
+As of 2026-12-03, upstream release [v1.0.12](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.12)
+is commit `4c740eb5` ("Fix pointer tracking at screen edges in full screen on macOS") with
+`metadata.json` `{"version":"1.0.12","build":84}`. The nightly tag also points at
+`4c740eb5`, its annotation is `84`, and its metadata is `{"version":"1.0.12","build":84}`.
+Because that nightly marketing version matches the release, it is not recorded as
+`ignored_nightly_marketing_version`. An older tree such as `4ca2b610` no longer contains
+the current nightly, so it stays on the newest release that is an ancestor,
+[v1.0.11](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.11)
+(`d759656`, build `81`). Likewise, `5a85706` stays on
+[v1.0.6](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.6)
+(`199d9d1`, build `58`).
 
 | Integrated upstream commit | Marketing version | Build | Display |
 | --- | --- | --- | --- |
 | `199d9d1` (v1.0.6) | 1.0.6 | 58 | 1.0.6 (58) |
 | `5a85706` (older than later releases) | 1.0.6 | 58 | 1.0.6 (58) |
 | `d759656` (v1.0.11) | 1.0.11 | 81 | 1.0.11 (81) |
-| `4ca2b610` (unreleased nightly) | 1.0.11 | 82 | 1.0.11 (82) |
+| `4ca2b610` (older than later nightly/release) | 1.0.11 | 81 | 1.0.11 (81) |
+| `4c740eb5` (v1.0.12 / current nightly) | 1.0.12 | 84 | 1.0.12 (84) |
 
 The candidate artifact's `metadata.json` keeps upstream's `version` and `build` fields and
 adds the commit and the source of each number. `resolve-version-test.sh` runs in the
