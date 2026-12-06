@@ -313,11 +313,14 @@ else
   fi
 fi
 
-# Current upstream as of 2026-12-03: v1.0.12 is a release at 4c740eb5; nightly is the
-# same commit, annotation 84. 4ca2b610 is an older tree that no longer contains it.
+# Current upstream as of 2026-12-06: v1.0.12 is a release at 4c740eb5 (build 84).
+# Nightly has moved to 2480bb76, annotation 87; nightly metadata.json labels the tip with
+# the next marketing version 1.0.13, which is recorded as ignored_nightly_marketing_version.
+# Display stays on 1.0.12 (87). 4ca2b610 is an older tree that no longer contains it.
 RELEASE_1011=d759656204e5370eca75dccce858ed8cab311683
 OLDER_NIGHTLY=4ca2b610bcc2af39b829ae525511cb33de039aa0
-CURRENT_NIGHTLY=4c740eb5fbcc118b52b473c975b7277fe305fb55
+RELEASE_1012=4c740eb5fbcc118b52b473c975b7277fe305fb55
+CURRENT_NIGHTLY=2480bb767ed9aeb984e63961937ceb1bf78b0938
 
 resolve_live "$RELEASE_1011"
 assert_eq "v1.0.11 marketing version" "1.0.11" "$marketing_version"
@@ -333,12 +336,19 @@ assert_eq "4ca2b610 upstream commit" "$OLDER_NIGHTLY" "$upstream_sha"
 assert_eq "4ca2b610 release" "v1.0.11" "$release_tag"
 assert_eq "4ca2b610 build falls back to v1.0.11" "81" "$build_number"
 
+resolve_live "$RELEASE_1012"
+assert_eq "v1.0.12 marketing version" "1.0.12" "$marketing_version"
+assert_eq "v1.0.12 ignored nightly is empty when nightly is not in the tree" "" "$ignored_nightly_marketing_version"
+assert_eq "v1.0.12 upstream commit" "$RELEASE_1012" "$upstream_sha"
+assert_eq "v1.0.12 release" "v1.0.12" "$release_tag"
+assert_eq "v1.0.12 build" "84" "$build_number"
+
 resolve_live "$CURRENT_NIGHTLY"
-assert_eq "current nightly marketing version is the v1.0.12 release" "1.0.12" "$marketing_version"
-assert_eq "current nightly ignored nightly is empty when it matches the release" "" "$ignored_nightly_marketing_version"
+assert_eq "current nightly marketing version stays on 1.0.12" "1.0.12" "$marketing_version"
+assert_eq "current nightly ignored nightly marketing version" "1.0.13" "$ignored_nightly_marketing_version"
 assert_eq "current nightly upstream commit" "$CURRENT_NIGHTLY" "$upstream_sha"
 assert_eq "current nightly release" "v1.0.12" "$release_tag"
-assert_eq "current nightly build" "84" "$build_number"
+assert_eq "current nightly build" "87" "$build_number"
 
 fork=$tmp/fork
 git clone -q --local "$ROOT" "$fork"
@@ -360,18 +370,18 @@ rm -f "$envfile" "$json"
 # shellcheck disable=SC1090
 . "$envfile"
 assert_eq "fork checkout marketing version" "1.0.12" "$marketing_version"
-assert_eq "fork checkout ignored nightly marketing version" "" "$ignored_nightly_marketing_version"
+assert_eq "fork checkout ignored nightly marketing version" "1.0.13" "$ignored_nightly_marketing_version"
 assert_eq "fork checkout upstream commit" "$CURRENT_NIGHTLY" "$upstream_sha"
 if [ "$build_number" = 1 ] || [ "$marketing_version" = "1.0.1" ] || [ "$marketing_version" = "9.9.9" ]; then
   fail "fork checkout used a local placeholder or decoy: $marketing_version ($build_number)"
 fi
-assert_eq "fork checkout build" "84" "$build_number"
+assert_eq "fork checkout build" "87" "$build_number"
 python3 - "$json" <<'PY'
 import json, sys
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data["display"] == "1.0.12 (84)", data
+assert data["display"] == "1.0.12 (87)", data
 assert data["version"] == "1.0.12"
-assert data["build"] == 84
-assert data["ignored_nightly_marketing_version"] == "", data
+assert data["build"] == 87
+assert data["ignored_nightly_marketing_version"] == "1.0.13", data
 PY
 echo "ok live upstream metadata"
