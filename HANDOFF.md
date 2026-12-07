@@ -47,7 +47,7 @@
 
 ## 进行中
 
-- 分支 `cursor/fix-version-tests-automerge`（头 `4e47bc7`）→ [PR #16](https://github.com/moosetk/open-screen-sharing/pull/16)，base `main`，`mergeable: MERGEABLE` / `mergeStateStatus: CLEAN`，两项检查都已通过（Resolve upstream version、Build macOS app (unsigned)），**未合并**，等用户说「合并」再用 merge commit 合入。注意：本 PR 改了 `.github/workflows/`，合它时要用有 Workflows 权限的身份（GitHub 网页用 owner 账号即可；没有 Workflows 权限的 fine-grained PAT 会被拒）。内容：
+- 分支 `cursor/fix-version-tests-automerge`（HEAD 以 PR 页面为准）→ [PR #16](https://github.com/moosetk/open-screen-sharing/pull/16)，base `main`，`mergeable: MERGEABLE`，两项检查都已通过（Resolve upstream version、Build macOS app (unsigned)，见 PR 的 Checks 页），**未合并**，等用户说「合并」再用 merge commit 合入。注意：本 PR 改了 `.github/workflows/`，合它时要用有 Workflows 权限的身份（GitHub 网页用 owner 账号即可；没有 Workflows 权限的 fine-grained PAT 会被拒）。内容：
   - 修 `.github/fork/resolve-version-test.sh`：nightly 相关的 live 断言不再写死 nightly 落在哪个提交，改为读解析器自己抓到的 `refs/fork-upstream/nightly`，按该提交在不在树里断言应得结果；新增「上游 tip」用例，永久覆盖 nightly 在树里的路径；fork 干扰仓库用例改为与同一已集成提交在干净上游克隆里解析的结果交叉对比，不再写死版本号。本地全跑通过。
   - `.github/workflows/fork-sync-upstream.yml` 新增 `merge` job：上游合并无冲突、版本解析与未签名 macOS 构建都通过、且 GitHub 判定 `MERGEABLE` 时，用 `gh pr merge --merge`（merge commit）把 sync PR 合入 `main`，然后删掉 `fork-sync/*` 候选分支。用 `FORK_SYNC_TOKEN`。冲突 / 构建失败 / 不可合并时行为不变：只开或更新 PR，`main` 不动，工作流标红。该工作流只有 schedule 与手动触发，未签名构建只响应 `cursor/**` 推送，所以合入 `main` 不会再触发一轮 CI。
   - 文档：`.github/fork/README.md`、`AGENTS.md`、`HARDWARE_DISPLAY_RESTORATION.md` 同步更新自动合并策略与 `FORK_SYNC_TOKEN` 需要的权限（要加 Pull requests 读写）。
