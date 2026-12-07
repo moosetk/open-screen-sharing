@@ -6,7 +6,8 @@ Fork-only files (keep them out of upstream merges' way):
 - `.github/fork/sync-upstream.sh` – merges upstream into a candidate branch (git only)
 - `.github/fork/resolve-version.sh` – marketing version and build number for that candidate
 - `.github/fork/resolve-version-test.sh` – regression checks for the resolver
-- `.github/workflows/fork-sync-upstream.yml` – scheduled/manual upstream sync
+- `.github/workflows/fork-sync-upstream.yml` – scheduled/manual upstream sync; merges a clean,
+  built sync PR into `main` automatically
 - `.github/workflows/fork-build-macos.yml` – unsigned macOS build, read-only token, no secrets
 
 Everything else is upstream code; `build.yml`, `release.yml` and `select_xcode.sh` are
@@ -42,12 +43,28 @@ is rewritten and no force push is needed.
    and uploads the app plus `metadata.json`. The project file's `1.0.1` / `1` placeholders
    are not what gets embedded.
 3. **propose** (`pull-requests: write`): opens a PR `fork-sync/... → main` that links the
-   upstream commit and the run with the artifact, including when the build failed.
-4. **report**: run summary; the run fails on merge conflicts or build failure.
+   upstream commit and the run with the artifact, including when the build failed, and passes
+   the PR number to the next job.
+4. **merge** (`contents: write`, `pull-requests: write`, `FORK_SYNC_TOKEN`): merges that PR
+   into `main` with a **merge commit** and then deletes the throwaway `fork-sync/*` branch.
+   It runs only when the upstream merge was clean, the version resolution and unsigned macOS
+   build passed, and GitHub reports the PR `MERGEABLE`. It never forces a merge.
+5. **report**: run summary with the build and the auto-merge result. The run fails on merge
+   conflicts, on a build failure, and on a clean sync that could not be merged.
 
-Nothing is merged automatically. Merging the PR (with a **merge commit**, not squash or
-rebase) is what updates `main`. Until then `main` and its last good build stay as they are.
-If a newer upstream commit arrives first, a new branch/PR is created; close the older one.
+Owner decision (2026-12-07): a clean sync whose version resolution and unsigned build passed
+is merged into `main` automatically, so `main` follows upstream without waiting for a human.
+Everything else keeps the old behaviour. On a conflict, a build or version-resolution failure,
+or a PR GitHub will not merge, `main` and its last good build stay exactly as they are, the PR
+stays open with the failure recorded on it, and the run is red so it gets looked at; merge it
+by hand with a **merge commit** (not squash or rebase) once the artifact is good. If a newer
+upstream commit arrives first, a new branch and PR are created; close the older one.
+
+Nothing else moves `main`. This workflow triggers only on the schedule and on **Run workflow**,
+so an auto-merge cannot start another sync run, and the unsigned build triggers on
+`cursor/**` pushes, not on `main`. Upstream's own `Build` workflow, which would otherwise run
+on a push to `main`, stays disabled in the repository's Actions settings (see below). Release
+tags and GitHub Releases are still never created automatically.
 
 ## Version numbers
 
@@ -77,18 +94,24 @@ release + 1) before that version exists as a release. That value is recorded as
 `ignored_nightly_marketing_version` and is not the app version. The fork's own `nightly`
 tag is not consulted.
 
-As of 2026-12-06, upstream release [v1.0.12](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.12)
+As of 2026-12-07, upstream release [v1.0.12](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.12)
 is still commit `4c740eb5` ("Fix pointer tracking at screen edges in full screen on macOS") with
-`metadata.json` `{"version":"1.0.12","build":84}`. The nightly tag has moved to
-`2480bb76` ("Fix reopening the connections window from the Dock while sessions are open on
-macOS, and list saved computers in the Dock menu"), annotation `87`, with metadata
-`{"version":"1.0.13","build":87,"nightly":87}`. The `1.0.13` marketing version is recorded as
-`ignored_nightly_marketing_version`; display stays on `1.0.12 (87)`. An older tree such as
-`4c740eb5` or `4ca2b610` no longer contains the current nightly, so it stays on the newest
-release that is an ancestor (`v1.0.12` build `84`, or `v1.0.11` build `81`). Likewise,
-`5a85706` stays on
+`metadata.json` `{"version":"1.0.12","build":84}`, and the upstream `nightly` tag is
+`80ad668c` ("Fix disabled minimize buttons on macOS"), annotation `88`, with metadata
+`{"version":"1.0.13","build":88,"nightly":88}`. The `1.0.13` marketing version is recorded as
+`ignored_nightly_marketing_version`; the tip displays `1.0.12 (88)`.
+
+Release tags are fixed, so a commit's release-derived numbers never change. The `nightly` tag
+is not: upstream moves it to every nightly build, so a tree gets that nightly's build only while
+the nightly commit is inside it, and falls back to its release build once the tag has moved past
+it. `2480bb76` was the nightly until 2026-12-07 and displayed `1.0.12 (87)`; after
+the tag moved to `80ad668c` it resolves to `1.0.12 (84)`. An older tree such as `4c740eb5` or
+`4ca2b610` likewise stays on the newest release that is an ancestor (`v1.0.12` build `84`, or
+`v1.0.11` build `81`), and `5a85706` stays on
 [v1.0.6](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.0.6)
-(`199d9d1`, build `58`).
+(`199d9d1`, build `58`). `resolve-version-test.sh` asserts the nightly fields of these commits
+from the live tag rather than from a recorded annotation, so it keeps passing as upstream moves
+the tag, and its upstream-tip case always covers the "nightly is in the tree" path.
 
 | Integrated upstream commit | Marketing version | Build | Display |
 | --- | --- | --- | --- |
@@ -97,7 +120,8 @@ release that is an ancestor (`v1.0.12` build `84`, or `v1.0.11` build `81`). Lik
 | `d759656` (v1.0.11) | 1.0.11 | 81 | 1.0.11 (81) |
 | `4ca2b610` (older than later nightly/release) | 1.0.11 | 81 | 1.0.11 (81) |
 | `4c740eb5` (v1.0.12) | 1.0.12 | 84 | 1.0.12 (84) |
-| `2480bb76` (current nightly) | 1.0.12 | 87 | 1.0.12 (87) |
+| `2480bb76` (was the nightly, tag has moved past it) | 1.0.12 | 84 | 1.0.12 (84) |
+| `80ad668c` (current nightly, upstream tip) | 1.0.12 | 88 | 1.0.12 (88) |
 
 The candidate artifact's `metadata.json` keeps upstream's `version` and `build` fields and
 adds the commit and the source of each number. `resolve-version-test.sh` runs in the
@@ -113,15 +137,18 @@ embeds the placeholders.
   in public repositories after 60 days without repository activity; re-enable from the
   workflow page when that happens.
 - Repository secret `FORK_SYNC_TOKEN` (Settings › Secrets and variables › Actions): a
-  fine-grained PAT with Contents and Workflows read/write, limited to this repository.
-  Prepare uses it for every fetch and push of the candidate branch. Upstream merges often
-  change `.github/workflows/`, and GitHub rejects the default `GITHUB_TOKEN` for those
-  pushes (`without workflows permission`) without updating `main`. If the secret is
-  missing, prepare fails and does not fall back to `GITHUB_TOKEN`. The script still
-  pushes only a new `fork-sync/*` branch, never `main`, and never with `--force`.
-- For the propose step: Settings › Actions › General › Workflow permissions › enable
-  "Allow GitHub Actions to create and approve pull requests". Without it the build still
-  runs and the branch is pushed; open the PR by hand.
+  fine-grained PAT with Contents, Workflows and **Pull requests** read/write, limited to this
+  repository. Prepare uses it for every fetch and push of the candidate branch, and the merge
+  job uses it for the merge commit and the branch delete. Upstream merges often change
+  `.github/workflows/`, and GitHub rejects the default `GITHUB_TOKEN` for those pushes
+  (`without workflows permission`) without updating `main`. If the secret is
+  missing, prepare fails and does not fall back to `GITHUB_TOKEN`. Prepare still
+  pushes only a new `fork-sync/*` branch, never `main`, and never with `--force`. If the token
+  lacks the Pull requests scope, the branch, build and PR are still fine and only the merge job
+  fails: `main` is unchanged, so fix the scopes or merge the PR by hand.
+- For the propose and merge steps: Settings › Actions › General › Workflow permissions ›
+  enable "Allow GitHub Actions to create and approve pull requests". Without it the build still
+  runs and the branch is pushed; open the PR and merge it by hand.
 - Runner: `xcode-27`, the same label upstream's `build.yml` uses. Check GitHub's
   [Actions billing docs](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions)
   for the current terms for this repository.

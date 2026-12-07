@@ -58,7 +58,7 @@
 
 日常构建走 GitHub Actions，不要在用户的 Mac 上编译，除非用户明确要求。
 
-- **Fork - Sync upstream**（`.github/workflows/fork-sync-upstream.yml`）：定时（每天 03:17 Asia/Shanghai）或手动，把上游 `main` 合并到新的 `fork-sync/*` 候选分支，跑未签名 macOS 构建，并开 PR 到本仓库 `main`。**不要自动合并**。冲突或测试失败时保持原 `main` 不变。
+- **Fork - Sync upstream**（`.github/workflows/fork-sync-upstream.yml`）：定时（每天 03:17 Asia/Shanghai）或手动，把上游 `main` 合并到新的 `fork-sync/*` 候选分支，跑未签名 macOS 构建，并开 PR 到本仓库 `main`。Owner 已于 2026-12-07 决定：上游合并无冲突、版本解析与未签名 macOS 构建都通过、且 GitHub 判定可合并时，该工作流用 **merge commit** 自动把 sync PR 合入 `main` 并删掉候选分支。冲突、构建/版本测试失败或不可合并时保持原有行为：只开或更新 PR，`main` 原样不动，工作流标红等人处理。自动合并只用已有的仓库 secret `FORK_SYNC_TOKEN`；该工作流只有 schedule 与手动触发，合并进 `main` 不会把它再触发一遍（上游 `Build` 工作流继续保持在仓库设置里禁用）。
 - **Fork - Build macOS (unsigned)**（`.github/workflows/fork-build-macos.yml`）：构建未签名、未公证的 ad-hoc macOS 应用；推送到 `cursor/**` 也会触发。制品只保留 1 天。
 - 上游自带的 **Build** 工作流应保持在仓库 Actions 设置里禁用（这是仓库设置，不是文件改动，这样上游同步不会为此冲突）。不要重新启用以避免跑完整官方矩阵。
 - 上游自带的 **Release** 工作流依赖已签名的 `nightly` 资产，本 fork 没有对应的 Apple 正式签名包。不要用它来发本 fork 的版；需要发版时由用户明确要求后，按当前方式打 GitHub Release（未签名 macOS 包）。
@@ -67,13 +67,13 @@
 
 **不要擅自打官方 tag，也不要创建 GitHub Release**，除非用户明确要求。
 
-合并指向本仓库的应用 / 同步 PR 时使用 merge commit，不要 squash 或 rebase。未经用户明确要求，不要合并 PR。
+合并指向本仓库的应用 / 同步 PR 时使用 merge commit，不要 squash 或 rebase。未经用户明确要求，agent 不要自己合并 PR；工作流的自动合并是 owner 已批准的行为，见上面的 Fork - Sync upstream 与 `.github/fork/README.md`。
 
 默认分支是 `main`。`fork-sync/*` 是工作流产生的临时候选分支，PR 合入后即可删除；不要长期堆积已合并的 PR 头部分支。Git 作者与提交者使用 `Moose <26472247+moosetk@users.noreply.github.com>`。
 
 ## 不要做
 
-- 未经用户明确要求，不要打官方 tag、不要创建 GitHub Release、不要合并 PR。
+- 未经用户明确要求，agent 不要打官方 tag、不要创建 GitHub Release、不要自己合并 PR（工作流按上面规则自动合并 clean sync 是 owner 已批准的）。
 - 不要改官方包名或 Bundle ID `io.nekohasekai.screensharing`。
 - 不要丢掉 Hardware Display 补丁的不变量，也不要把 RDP 捏合改回只缩放本地画面。
 - 不要把 `UNSIGNED_BUILD` 的数据路径改动带进正式签名构建。

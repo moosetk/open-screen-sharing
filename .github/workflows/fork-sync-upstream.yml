@@ -1,10 +1,15 @@
 name: Fork - Sync upstream
 
 # Merges nekohasekai/open-screen-sharing main into a new fork-sync/* branch,
-# builds it unsigned on macOS, and opens a PR against main for review.
-# prepare authenticates git with FORK_SYNC_TOKEN so the candidate branch can
-# include upstream edits under .github/workflows/. main is never pushed to,
-# and nothing is merged automatically.
+# builds it unsigned on macOS, and opens a PR against main. prepare authenticates
+# git with FORK_SYNC_TOKEN so the candidate branch can include upstream edits
+# under .github/workflows/. When the merge was clean and the version resolution
+# and unsigned build passed, the merge job merges that PR into main with a merge
+# commit (owner policy, see .github/fork/README.md); conflicts, build failures and
+# anything GitHub will not merge leave main untouched and the PR open for a human.
+# main is only ever moved by that merge commit. This workflow triggers on schedule
+# and workflow_dispatch only, so a merge into main cannot start another run, and
+# the unsigned build triggers on cursor/** pushes, not on main.
 
 on:
   schedule:
@@ -79,8 +84,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
     steps:
       - name: Open or update PR
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -98,8 +106,10 @@ jobs:
         run: |-
           if [ "$BUILD_RESULT" = success ]; then
             STATUS="macOS unsigned build passed. Download the artifact from $RUN_URL"
+            NEXT="Upstream merged without conflicts and this build passed, so the merge job of this run merges the PR into \`main\` with a merge commit. See .github/fork/README.md."
           else
             STATUS="macOS build result: $BUILD_RESULT. See $RUN_URL"
+            NEXT="This sync is **not** merged automatically. Review and fix, or close this PR. See .github/fork/README.md."
           fi
           VERSION_NOTE=""
           if [ -n "$MARKETING_VERSION" ] && [ -n "$BUILD_NUMBER" ]; then
@@ -120,18 +130,95 @@ jobs:
 
           ${VERSION_NOTE}${STATUS}
 
-          Created by the Fork - Sync upstream workflow. Review, test the artifact, then merge with a merge commit. See .github/fork/README.md."
+          Created by the Fork - Sync upstream workflow. ${NEXT}"
           PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$PR" ]; then
             gh pr comment "$PR" --body "${VERSION_NOTE}${STATUS}"
           else
-            gh pr create --base main --head "$BRANCH" \
-              --title "Sync upstream ${UPSTREAM_SHA:0:12}" --body "$BODY"
+            # gh pr create prints the new PR's URL; its last path segment is the number.
+            PR=$(gh pr create --base main --head "$BRANCH" \
+              --title "Sync upstream ${UPSTREAM_SHA:0:12}" --body "$BODY" | sed 's#.*/##')
+          fi
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+
+  merge:
+    name: Merge clean sync into main
+    needs: [prepare, build, propose]
+    # Owner policy (2026-12-07): a sync whose upstream merge was clean and whose version
+    # resolution and unsigned macOS build passed is merged into main by this job, with a
+    # merge commit like the syncs merged by hand before it. Conflicts and build failures keep
+    # the old behaviour: the PR stays open, the run is red, main is untouched. Merging is not
+    # forced, and this workflow has no push trigger, so the new merge commit on main cannot
+    # start another sync run.
+    if: >-
+      !cancelled() &&
+      needs.propose.result == 'success' &&
+      needs.build.result == 'success' &&
+      (needs.prepare.outputs.status == 'created' || needs.prepare.outputs.status == 'exists')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      result: ${{ steps.merge.outputs.result }}
+      pr: ${{ needs.propose.outputs.pr }}
+    steps:
+      - name: Merge the sync PR with a merge commit
+        id: merge
+        env:
+          # FORK_SYNC_TOKEN does the merge and the branch delete: the default GITHUB_TOKEN is
+          # a GitHub App token and GitHub rejects it for a merge commit that carries upstream
+          # edits to .github/workflows/.
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.propose.outputs.pr }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          UPSTREAM_SHA: ${{ needs.prepare.outputs.upstream_sha }}
+          MARKETING_VERSION: ${{ needs.build.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ needs.build.outputs.build_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |-
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::warning::Repository secret FORK_SYNC_TOKEN is missing or empty; PR #${PR:-unknown} stays open for a human. main is unchanged."
+            echo "result=skipped-no-token" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PR" ]; then
+            echo "::error::The propose job reported no PR number for $BRANCH, so nothing was merged."
+            exit 1
+          fi
+          # GitHub computes mergeability after the merge commit it just created, so wait for
+          # it instead of assuming UNKNOWN means dirty.
+          for _ in 1 2 3 4 5 6; do
+            MERGEABLE=$(gh pr view "$PR" --json mergeable --jq .mergeable)
+            if [ "$MERGEABLE" != UNKNOWN ]; then
+              break
+            fi
+            sleep 10
+          done
+          if [ "$MERGEABLE" != MERGEABLE ]; then
+            echo "::error::PR #$PR is $MERGEABLE even though the build passed; it stays open for a human. main is unchanged."
+            echo "result=not-mergeable" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if ! gh pr merge "$PR" --merge; then
+            echo "::error::Could not merge PR #$PR into main. main is unchanged; merge it with a merge commit by hand if the artifact is good."
+            exit 1
+          fi
+          echo "result=merged" >> "$GITHUB_OUTPUT"
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+          echo "Merged PR #$PR into main as ${MARKETING_VERSION:-?} (${BUILD_NUMBER:-?}) for upstream $UPSTREAM_SHA"
+          if ! gh pr comment "$PR" --body "Merged into \`main\` with a merge commit by the Fork - Sync upstream workflow: upstream merged without conflicts and the version resolution and unsigned macOS build passed (${MARKETING_VERSION:-?} (${BUILD_NUMBER:-?})). Run: $RUN_URL. Policy: .github/fork/README.md"; then
+            echo "::warning::Merged PR #$PR but could not comment on it."
+          fi
+          # fork-sync/* branches are throwaway once merged, so the candidate branch goes with it.
+          if ! gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH" > /dev/null; then
+            echo "::warning::Merged PR #$PR but could not delete $BRANCH; delete it by hand."
           fi
 
   report:
     name: Report
-    needs: [prepare, build]
+    needs: [prepare, build, propose, merge]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -144,6 +231,8 @@ jobs:
           FORK_SHA: ${{ needs.prepare.outputs.fork_sha }}
           CONFLICTS: ${{ needs.prepare.outputs.conflicts }}
           BUILD_RESULT: ${{ needs.build.result }}
+          PR: ${{ needs.propose.outputs.pr }}
+          MERGE_RESULT: ${{ needs.merge.outputs.result }}
           MARKETING_VERSION: ${{ needs.build.outputs.marketing_version }}
           BUILD_NUMBER: ${{ needs.build.outputs.build_number }}
           IGNORED_NIGHTLY_VERSION: ${{ needs.build.outputs.ignored_nightly_marketing_version }}
@@ -157,6 +246,10 @@ jobs:
             echo "| candidate branch | $BRANCH |"
             echo "| build | ${BUILD_RESULT:-not run} |"
             echo "| conflicts | ${CONFLICTS:-none} |"
+            if [ -n "$PR" ]; then
+              echo "| review PR | #$PR |"
+            fi
+            echo "| auto merge | ${MERGE_RESULT:-not run} |"
             if [ -n "$MARKETING_VERSION" ] && [ -n "$BUILD_NUMBER" ]; then
               echo "| display version | $MARKETING_VERSION ($BUILD_NUMBER) |"
             fi

@@ -6,7 +6,9 @@ it brings back the View › Resolution › Display choice between **Hardware Dis
 (Apple VNC) / **Fixed Resolution** (other servers) and **Dynamic Resolution**.
 
 Fork automation and the upstream update procedure are described in
-[`.github/fork/README.md`](.github/fork/README.md).
+[`.github/fork/README.md`](.github/fork/README.md), including which sync PRs that workflow
+merges into `main` by itself (a clean upstream merge whose version resolution and unsigned
+macOS build passed) and which it leaves open for a human (conflicts, build failures).
 
 ## What changed upstream
 
