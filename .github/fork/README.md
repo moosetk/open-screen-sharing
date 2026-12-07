@@ -60,6 +60,11 @@ stays open with the failure recorded on it, and the run is red so it gets looked
 by hand with a **merge commit** (not squash or rebase) once the artifact is good. If a newer
 upstream commit arrives first, a new branch and PR are created; close the older one.
 
+A candidate branch that already exists is reused as it is: `sync-upstream.sh` reports `exists`
+and does not rebase it onto a newer `main`. So a branch left over from a failed run keeps its
+old failure even after the cause is fixed on `main`. To fix one forward, delete the branch, close
+its PR, and run the workflow again; it rebuilds the same upstream commit on the current `main`.
+
 Nothing else moves `main`. This workflow triggers only on the schedule and on **Run workflow**,
 so an auto-merge cannot start another sync run, and the unsigned build triggers on
 `cursor/**` pushes, not on `main`. Upstream's own `Build` workflow, which would otherwise run

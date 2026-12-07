@@ -53,7 +53,7 @@
   - 文档：`.github/fork/README.md`、`AGENTS.md`、`HARDWARE_DISPLAY_RESTORATION.md` 同步更新自动合并策略与 `FORK_SYNC_TOKEN` 需要的权限（要加 Pull requests 读写）。
 - 未签名构建制品的 `retention-days: 1` 本来就有，未改。正式 Release 资产未动。
 - 上游 `nightly` 已从 `2480bb76`（注解 87）移到 `80ad668c0657`（"Fix disabled minimize buttons on macOS"，注解 88，metadata `1.0.13`）。`2480bb76` 现在解析为 `1.0.12 (84)`，`80ad668c` 为 `1.0.12 (88)`。
-- 待处理的同步 PR：[#15](https://github.com/moosetk/open-screen-sharing/pull/15)（`fork-sync/upstream-80ad668c0657`，只含上游 `80ad668c`，`mergeable: CLEAN`，因版本测试失败没有构建产物）。本 PR 合入 `main` 后重跑一次 Fork - Sync upstream（`workflow_dispatch`）让它带上修好的测试与产物；也可按新策略由工作流自动合入。
+- 待处理的同步 PR：[#15](https://github.com/moosetk/open-screen-sharing/pull/15)（`fork-sync/upstream-80ad668c0657`，只含上游 `80ad668c`，`mergeable: CLEAN`，因版本测试失败没有构建产物）。**注意坑**：`sync-upstream.sh` 发现远端已有同名候选分支就直接报 `exists` 并复用那个旧分支，而旧分支里还是修好前的测试脚本，重跑只会再红一次。正确做法：本 PR 合入 `main` 之后，先删掉 `fork-sync/upstream-80ad668c0657` 并关掉 PR #15，再 `workflow_dispatch` 跑一次 Fork - Sync upstream，它会从带修好测试的新 `main` 重建候选分支，构建通过后由新的 `merge` job 自动合入（顺带端到端验证自动合并）。
 - `main` 仍不需要额外手工同步：`80ad668c` 目前就是上游 tip。
 
 ## 不要做
