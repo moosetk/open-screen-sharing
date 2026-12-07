@@ -9,6 +9,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 RESOLVE=$ROOT/.github/fork/resolve-version.sh
 WORKFLOW=$ROOT/.github/workflows/fork-build-macos.yml
 LIVE_UPSTREAM=https://github.com/nekohasekai/open-screen-sharing.git
+LIVE_METADATA_BASE=https://github.com/nekohasekai/open-screen-sharing/releases/download
 
 RELEASE_106=199d9d1b7ed17cb03a1459931e6ea21db0b7c65d
 RELEASE_104=ace2b093f8202a251a469a00ea03ae50675499e5
@@ -257,6 +258,104 @@ resolve_live() {
   . "$envfile"
 }
 
+# Downloads upstream's published metadata.json for a release tag, or for "nightly".
+fetch_live_metadata() {
+  local tag=$1 dest=$2
+  if ! curl -fsSL --retry 3 --retry-delay 2 \
+    "$LIVE_METADATA_BASE/$tag/metadata.json" -o "$dest"; then
+    fail "cannot download $LIVE_METADATA_BASE/$tag/metadata.json"
+  fi
+}
+
+# Writes "<version>\n<build>" from an upstream metadata.json into the file $2.
+metadata_fields() {
+  python3 - "$1" "$2" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    out.write(str(data["version"]) + "\n" + str(data["build"]) + "\n")
+PY
+}
+
+# True when the dotted version $1 is newer than the dotted version $2.
+version_gt() {
+  [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" != "$1" ]
+}
+
+# Upstream moves the `nightly` tag with every nightly build, so a case cannot hardcode what
+# that tag contributes: a tree that contained the previous nightly may no longer contain it.
+# Reads the live tag the last resolve_live fetched into $live and asserts the nightly fields
+# of the tree $rev, whose newest contained release is $release_version build $release_build:
+#   - nightly in the tree: nightly_sha and nightly_build are filled in, the build is the tag
+#     annotation when that beats the release build, and the nightly metadata version is
+#     reported as ignored only when it is newer than the release version
+#   - nightly not in the tree: no nightly fields, and the build is the release build
+# Reads the variables the last resolve_live sourced ($marketing_version, $build_number,
+# $nightly_sha, $nightly_build, $ignored_nightly_marketing_version, $json).
+assert_live_nightly() {
+  local name=$1 rev=$2 release_version=$3 release_build=$4
+  local nightly_commit annotation nightly_meta nightly_meta_version nightly_meta_build
+  local expected_ignored expected_build
+
+  assert_eq "$name marketing version is the released version" "$release_version" "$marketing_version"
+
+  if ! git -C "$live" rev-parse --verify --quiet refs/fork-upstream/nightly >/dev/null; then
+    assert_eq "$name ignored nightly is empty without a nightly tag" "" "$ignored_nightly_marketing_version"
+    assert_eq "$name build is the release build without a nightly tag" "$release_build" "$build_number"
+    echo "note: $name - upstream has no nightly tag"
+    return 0
+  fi
+  nightly_commit=$(git -C "$live" rev-parse refs/fork-upstream/nightly^{commit})
+  annotation=$(git -C "$live" for-each-ref --format='%(contents:subject)' refs/fork-upstream/nightly)
+
+  if ! git -C "$live" merge-base --is-ancestor "$nightly_commit" "$rev"; then
+    assert_eq "$name ignored nightly is empty when nightly is not in the tree" "" "$ignored_nightly_marketing_version"
+    assert_eq "$name nightly commit is empty when nightly is not in the tree" "" "$nightly_sha"
+    assert_eq "$name build falls back to the release build" "$release_build" "$build_number"
+    echo "note: $name - upstream nightly $annotation at ${nightly_commit:0:12} is not contained in ${rev:0:12}"
+    return 0
+  fi
+
+  nightly_meta=$(mktemp "$tmp/nightly-metadata.XXXXXX")
+  fetch_live_metadata nightly "$nightly_meta"
+  metadata_fields "$nightly_meta" "$tmp/nightly-fields"
+  {
+    read -r nightly_meta_version
+    read -r nightly_meta_build
+  } < "$tmp/nightly-fields"
+  if version_gt "$nightly_meta_version" "$release_version"; then
+    expected_ignored=$nightly_meta_version
+  else
+    expected_ignored=""
+  fi
+  if [ "$((10#$annotation))" -gt "$((10#$release_build))" ]; then
+    expected_build=$annotation
+  else
+    expected_build=$release_build
+  fi
+  assert_eq "$name nightly metadata build matches the tag annotation" "$annotation" "$nightly_meta_build"
+  assert_eq "$name nightly commit is the live nightly tag" "$nightly_commit" "$nightly_sha"
+  assert_eq "$name nightly build is the tag annotation" "$annotation" "$nightly_build"
+  assert_eq "$name ignored nightly marketing version" "$expected_ignored" "$ignored_nightly_marketing_version"
+  assert_eq "$name build is the newest build in the tree" "$expected_build" "$build_number"
+  python3 - "$json" "$release_version" "$expected_build" "$expected_ignored" "$nightly_commit" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+version = sys.argv[2]
+build = int(sys.argv[3])
+assert data["version"] == version, data
+assert data["build"] == build, data
+assert data["display"] == version + " (" + str(build) + ")", data
+assert data["ignored_nightly_marketing_version"] == sys.argv[4], data
+assert data["nightly_commit"] == sys.argv[5], data
+PY
+}
+
 resolve_live "$RELEASE_106"
 assert_eq "v1.0.6 marketing version" "1.0.6" "$marketing_version"
 assert_eq "v1.0.6 build" "58" "$build_number"
@@ -290,9 +389,10 @@ resolve_live "$UNRELEASED"
 assert_eq "5a85706 marketing version" "1.0.6" "$marketing_version"
 assert_eq "5a85706 upstream commit" "$UNRELEASED" "$upstream_sha"
 assert_eq "5a85706 release" "v1.0.6" "$release_tag"
-nightly_commit=$(git -C "$live" rev-parse refs/fork-upstream/nightly^{commit})
-nightly_annotation=$(git -C "$live" for-each-ref --format='%(contents:subject)' refs/fork-upstream/nightly)
-if [ "$nightly_commit" = "$UNRELEASED" ] && [ "$nightly_annotation" = 59 ]; then
+if git -C "$live" rev-parse --verify --quiet refs/fork-upstream/nightly >/dev/null &&
+  [ "$(git -C "$live" rev-parse refs/fork-upstream/nightly^{commit})" = "$UNRELEASED" ] &&
+  [ "$(git -C "$live" for-each-ref --format='%(contents:subject)' refs/fork-upstream/nightly)" = 59 ]; then
+  # The nightly tag still sits on this commit: the 2026-11-08 state, asserted exactly.
   assert_eq "5a85706 is not labeled 1.0.7" "1.0.7" "$ignored_nightly_marketing_version"
   assert_eq "5a85706 build" "59" "$build_number"
   python3 - "$json" <<'PY'
@@ -304,23 +404,23 @@ assert data["display"] == "1.0.6 (59)", data
 assert data["ignored_nightly_marketing_version"] == "1.0.7", data
 PY
 else
-  echo "note: upstream nightly tag is $nightly_annotation at $nightly_commit; not the 2026-11-08 nightly"
-  if [ "$nightly_commit" = "$UNRELEASED" ] || git -C "$live" merge-base --is-ancestor "$nightly_commit" "$UNRELEASED"; then
-    assert_eq "5a85706 build follows the contained nightly annotation" "$nightly_annotation" "$build_number"
-  else
-    assert_eq "5a85706 ignored nightly is empty when nightly is not in the tree" "" "$ignored_nightly_marketing_version"
-    assert_eq "5a85706 build falls back to v1.0.6" "58" "$build_number"
-  fi
+  echo "note: upstream nightly is no longer annotation 59 at 5a85706; checking the nightly fields adaptively"
+  assert_live_nightly "5a85706" "$UNRELEASED" 1.0.6 58
 fi
 
-# Current upstream as of 2026-12-06: v1.0.12 is a release at 4c740eb5 (build 84).
-# Nightly has moved to 2480bb76, annotation 87; nightly metadata.json labels the tip with
-# the next marketing version 1.0.13, which is recorded as ignored_nightly_marketing_version.
-# Display stays on 1.0.12 (87). 4ca2b610 is an older tree that no longer contains it.
+# The commits below are fixed by upstream history and by upstream release tags, which do not
+# move, so their release-derived numbers are asserted exactly. Only the nightly tag moves, so
+# every nightly-dependent case goes through assert_live_nightly, and the upstream tip case
+# keeps the "nightly is in the tree" path covered whatever that tag points at.
+# As of 2026-12-07: upstream release v1.0.12 is still 4c740eb5 (metadata build 84) and the
+# nightly tag is 80ad668c (annotation 88, metadata {"version":"1.0.13","build":88}). 2480bb76
+# was the nightly until that push; now that the tag has moved past it, that tree holds no
+# nightly, so it resolves to 1.0.12 (84) while the tip resolves to 1.0.12 (88) with 1.0.13
+# recorded as ignored. 4ca2b610 is an older tree that no longer contains it either.
 RELEASE_1011=d759656204e5370eca75dccce858ed8cab311683
 OLDER_NIGHTLY=4ca2b610bcc2af39b829ae525511cb33de039aa0
 RELEASE_1012=4c740eb5fbcc118b52b473c975b7277fe305fb55
-CURRENT_NIGHTLY=2480bb767ed9aeb984e63961937ceb1bf78b0938
+FORMER_NIGHTLY=2480bb767ed9aeb984e63961937ceb1bf78b0938
 
 resolve_live "$RELEASE_1011"
 assert_eq "v1.0.11 marketing version" "1.0.11" "$marketing_version"
@@ -343,12 +443,31 @@ assert_eq "v1.0.12 upstream commit" "$RELEASE_1012" "$upstream_sha"
 assert_eq "v1.0.12 release" "v1.0.12" "$release_tag"
 assert_eq "v1.0.12 build" "84" "$build_number"
 
-resolve_live "$CURRENT_NIGHTLY"
-assert_eq "current nightly marketing version stays on 1.0.12" "1.0.12" "$marketing_version"
-assert_eq "current nightly ignored nightly marketing version" "1.0.13" "$ignored_nightly_marketing_version"
-assert_eq "current nightly upstream commit" "$CURRENT_NIGHTLY" "$upstream_sha"
-assert_eq "current nightly release" "v1.0.12" "$release_tag"
-assert_eq "current nightly build" "87" "$build_number"
+# 2480bb76 was a nightly once, so its tree used to contribute build 87. Whether it still does
+# depends only on where the live nightly tag sits now, so both answers are accepted: 87 plus
+# the nightly metadata version while the tag is on this commit, 84 once it has moved past it.
+resolve_live "$FORMER_NIGHTLY"
+assert_eq "2480bb76 upstream commit" "$FORMER_NIGHTLY" "$upstream_sha"
+assert_eq "2480bb76 release" "v1.0.12" "$release_tag"
+assert_live_nightly "2480bb76" "$FORMER_NIGHTLY" 1.0.12 84
+
+# Upstream moves the nightly tag to a commit on its main branch, so the tip always contains
+# it. Which release the tip belongs to changes when upstream ships the next version, so that
+# release's version and build are read from its own published metadata.json.
+upstream_tip=$(git -C "$live" rev-parse refs/fork-upstream/head^{commit})
+resolve_live "$upstream_tip"
+assert_eq "upstream tip upstream commit" "$upstream_tip" "$upstream_sha"
+case $release_tag in
+  v[0-9]*) ;;
+  *) fail "upstream tip release tag [$release_tag] is not a dotted release" ;;
+esac
+fetch_live_metadata "$release_tag" "$tmp/tip-release-metadata.json"
+metadata_fields "$tmp/tip-release-metadata.json" "$tmp/tip-release-fields"
+{
+  read -r tip_release_version
+  read -r tip_release_build
+} < "$tmp/tip-release-fields"
+assert_live_nightly "upstream tip ${upstream_tip:0:12}" "$upstream_tip" "$tip_release_version" "$tip_release_build"
 
 fork=$tmp/fork
 git clone -q --local "$ROOT" "$fork"
@@ -369,19 +488,31 @@ rm -f "$envfile" "$json"
 ) >"$tmp/stdout"
 # shellcheck disable=SC1090
 . "$envfile"
-assert_eq "fork checkout marketing version" "1.0.12" "$marketing_version"
-assert_eq "fork checkout ignored nightly marketing version" "1.0.13" "$ignored_nightly_marketing_version"
-assert_eq "fork checkout upstream commit" "$CURRENT_NIGHTLY" "$upstream_sha"
-if [ "$build_number" = 1 ] || [ "$marketing_version" = "1.0.1" ] || [ "$marketing_version" = "9.9.9" ]; then
-  fail "fork checkout used a local placeholder or decoy: $marketing_version ($build_number)"
+fork_marketing=$marketing_version
+fork_build=$build_number
+fork_upstream_sha=$upstream_sha
+fork_release_tag=$release_tag
+fork_ignored=$ignored_nightly_marketing_version
+fork_nightly_sha=$nightly_sha
+fork_json=$tmp/fork-version.json
+cp "$json" "$fork_json"
+if [ "$fork_build" = 1 ] || [ "$fork_marketing" = 1.0.1 ] || [ "$fork_marketing" = 9.9.9 ]; then
+  fail "fork checkout used a local placeholder or decoy: $fork_marketing ($fork_build)"
 fi
-assert_eq "fork checkout build" "87" "$build_number"
-python3 - "$json" <<'PY'
+# The same integrated commit resolved in a clean upstream clone has to give the same numbers,
+# whatever release and nightly upstream is on while this test runs.
+resolve_live "$fork_upstream_sha"
+assert_eq "fork checkout marketing version" "$marketing_version" "$fork_marketing"
+assert_eq "fork checkout build" "$build_number" "$fork_build"
+assert_eq "fork checkout release tag" "$release_tag" "$fork_release_tag"
+assert_eq "fork checkout ignored nightly marketing version" "$ignored_nightly_marketing_version" "$fork_ignored"
+assert_eq "fork checkout nightly commit" "$nightly_sha" "$fork_nightly_sha"
+python3 - "$fork_json" "$fork_marketing" "$fork_build" <<'PY'
 import json, sys
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data["display"] == "1.0.12 (87)", data
-assert data["version"] == "1.0.12"
-assert data["build"] == 87
-assert data["ignored_nightly_marketing_version"] == "1.0.13", data
+assert data["version"] == sys.argv[2], data
+assert data["build"] == int(sys.argv[3]), data
+assert data["display"] == sys.argv[2] + " (" + sys.argv[3] + ")", data
+assert data["upstream_commit"] != "", data
 PY
 echo "ok live upstream metadata"

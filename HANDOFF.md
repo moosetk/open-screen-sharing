@@ -1,6 +1,6 @@
 # open-screen-sharing 交接
 
-更新于 2026-12-06 10:11（Asia/Shanghai）。
+更新于 2026-12-07 11:35（Asia/Shanghai）。
 
 ## 仓库与分支
 
@@ -47,7 +47,15 @@
 
 ## 进行中
 
-没有未合并的功能分支。下一轮上游同步仍走 Fork - Sync upstream 工作流：生成 `fork-sync/*` 候选分支和未签名构建，开 PR 后等用户说「合并」再用 merge commit 合入。不要自动合并，也不要在未要求时再发新版。
+- 分支 `cursor/fix-version-tests-automerge`（HEAD 以 PR 页面为准）→ [PR #16](https://github.com/moosetk/open-screen-sharing/pull/16)，base `main`，`mergeable: MERGEABLE`，两项检查都已通过（Resolve upstream version、Build macOS app (unsigned)，见 PR 的 Checks 页），**未合并**，等用户说「合并」再用 merge commit 合入。注意：本 PR 改了 `.github/workflows/`，合它时要用有 Workflows 权限的身份（GitHub 网页用 owner 账号即可；没有 Workflows 权限的 fine-grained PAT 会被拒）。内容：
+  - 修 `.github/fork/resolve-version-test.sh`：nightly 相关的 live 断言不再写死 nightly 落在哪个提交，改为读解析器自己抓到的 `refs/fork-upstream/nightly`，按该提交在不在树里断言应得结果；新增「上游 tip」用例，永久覆盖 nightly 在树里的路径；fork 干扰仓库用例改为与同一已集成提交在干净上游克隆里解析的结果交叉对比，不再写死版本号。本地全跑通过。
+  - `.github/workflows/fork-sync-upstream.yml` 新增 `merge` job：上游合并无冲突、版本解析与未签名 macOS 构建都通过、且 GitHub 判定 `MERGEABLE` 时，用 `gh pr merge --merge`（merge commit）把 sync PR 合入 `main`，然后删掉 `fork-sync/*` 候选分支。用 `FORK_SYNC_TOKEN`。冲突 / 构建失败 / 不可合并时行为不变：只开或更新 PR，`main` 不动，工作流标红。该工作流只有 schedule 与手动触发，未签名构建只响应 `cursor/**` 推送，所以合入 `main` 不会再触发一轮 CI。
+  - 文档：`.github/fork/README.md`、`AGENTS.md`、`HARDWARE_DISPLAY_RESTORATION.md` 同步更新自动合并策略与 `FORK_SYNC_TOKEN` 需要的权限（要加 Pull requests 读写）。
+- `FORK_SYNC_TOKEN` 存在（仓库 secrets 列表可见），但它的 fine-grained 权限范围无法用 API 查到，**没有实测过 Pull requests 读写**。第一次跑到 `merge` job 时才能确认；失败只会让该 job 红，`main` 不动，届时补权限或手工 merge commit 合入。
+- 未签名构建制品的 `retention-days: 1` 本来就有，未改（PR #16 那次运行的 artifact 名 `OpenScreenSharing-macOS-unsigned-1.0.12-84-4e47bc72ee64`）。正式 Release 资产未动。
+- 上游 `nightly` 已从 `2480bb76`（注解 87）移到 `80ad668c0657`（"Fix disabled minimize buttons on macOS"，注解 88，metadata `1.0.13`）。`2480bb76` 现在解析为 `1.0.12 (84)`，`80ad668c` 为 `1.0.12 (88)`。
+- 待处理的同步 PR：[#15](https://github.com/moosetk/open-screen-sharing/pull/15)（`fork-sync/upstream-80ad668c0657`，只含上游 `80ad668c`，`mergeable: CLEAN`，因版本测试失败没有构建产物）。**注意坑**：`sync-upstream.sh` 发现远端已有同名候选分支就直接报 `exists` 并复用那个旧分支，而旧分支里还是修好前的测试脚本，重跑只会再红一次。正确做法：本 PR 合入 `main` 之后，先删掉 `fork-sync/upstream-80ad668c0657` 并关掉 PR #15，再 `workflow_dispatch` 跑一次 Fork - Sync upstream，它会从带修好测试的新 `main` 重建候选分支，构建通过后由新的 `merge` job 自动合入（顺带端到端验证自动合并）。
+- `main` 仍不需要额外手工同步：`80ad668c` 目前就是上游 tip。
 
 ## 不要做
 
