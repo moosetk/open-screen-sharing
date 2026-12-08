@@ -266,7 +266,6 @@ extension SystemCommand {
     }
 }
 
-#if os(iOS)
 struct SessionMoreMenuContent: View {
     let controller: SessionController
 
@@ -307,4 +306,3 @@ struct SessionMoreMenuContent: View {
         }
     }
 }
-#endif
