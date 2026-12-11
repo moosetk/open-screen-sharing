@@ -37,8 +37,30 @@ final class ScreenWindowTracker {
                 case .landscapeLeft, .landscapeRight:
                     insets.left = safeArea.left
                     insets.right = safeArea.right
-                case .portraitUpsideDown: insets.bottom = safeArea.bottom
-                default: insets.top = safeArea.top
+                    for occlusion in obstructions.occlusions {
+                        let rect = window.convert(occlusion, from: view)
+                        if rect.midX < area.midX {
+                            insets.left = max(insets.left, rect.maxX - area.minX)
+                        } else {
+                            insets.right = max(insets.right, area.maxX - rect.minX)
+                        }
+                    }
+                case .portraitUpsideDown:
+                    insets.bottom = safeArea.bottom
+                    for occlusion in obstructions.occlusions {
+                        let rect = window.convert(occlusion, from: view)
+                        if rect.midY >= area.midY {
+                            insets.bottom = max(insets.bottom, area.maxY - rect.minY)
+                        }
+                    }
+                default:
+                    insets.top = safeArea.top
+                    for occlusion in obstructions.occlusions {
+                        let rect = window.convert(occlusion, from: view)
+                        if rect.midY < area.midY {
+                            insets.top = max(insets.top, rect.maxY - area.minY)
+                        }
+                    }
                 }
             }
             area = area.inset(by: obstructions.clearingCorners(insets))
@@ -65,6 +87,7 @@ final class ScreenWindowTracker {
     }
 
     func geometryDidChange() {
+        let previousObstructions = obstructions
         let shape = scene.flatMap { DisplayShape(screen: $0.screen, orientation: $0.interfaceOrientationCompat) }
         var occlusions: [CGRect] = []
         if let scene, let cutout = shape?.cutout {
@@ -83,10 +106,13 @@ final class ScreenWindowTracker {
             obstructions = ScreenObstructions(
                 occlusions: occlusions, topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius)
         }
+        if obstructions != previousObstructions {
+            view.setNeedsLayout()
+        }
         guard let scene, let area = screenArea?.size, area.width > 0, area.height > 0 else { return }
         updateOrientation(scene)
         let awaitsOrientation =
-            view.traitCollection.userInterfaceIdiom == .phone && !followsDeviceOrientation && matchesWindow && preferredOrientation == nil
+            view.traitCollection.userInterfaceIdiom == .phone && !followsDevice(in: scene) && matchesWindow && preferredOrientation == nil
         guard !awaitsRotation, !awaitsOrientation, !scene.isInteractivelyResizingCompat else {
             reportTask?.cancel()
             reportTask = nil
@@ -143,8 +169,16 @@ final class ScreenWindowTracker {
             let device = UIInterfaceOrientationMask(rawValue: 1 << UIDevice.current.orientation.rawValue)
             UIDevice.current.endGeneratingDeviceOrientationNotifications()
             if #available(iOS 16, *) {
-                let supported = SessionOrientation.supportedOrientations(for: scene)
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: supported.contains(device) ? device : restoredOrientation))
+                let unlocked = SessionOrientation.supportedOrientations(for: scene)
+                if followsDevice(in: scene) {
+                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: unlocked))
+                } else {
+                    let supported: UIInterfaceOrientationMask =
+                        scene.traitCollection.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+                    let target = supported.contains(device) ? device : restoredOrientation
+                    let current = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
+                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: target.contains(current) ? unlocked : target))
+                }
             }
         }
         self.scene = nil
@@ -179,19 +213,32 @@ final class ScreenWindowTracker {
             || (abs(size.width - screen.height) < 1 && abs(size.height - screen.width) < 1)
     }
 
+    // SpringBoard does not rotate the iPhone Duo inner display for an app whose orientations cover one axis;
+    // it letterboxes the scene instead, while the app sees a normal rotation.
+    private func followsDevice(in scene: UIWindowScene) -> Bool {
+        guard !followsDeviceOrientation else { return true }
+        guard #available(iOS 27.1, *) else { return false }
+        return scene.windows.contains { !$0.reservedRegions(kind: .division, options: .includeInactive).isEmpty }
+    }
+
     private func updateOrientation(_ scene: UIWindowScene) {
-        let orientation: UIInterfaceOrientationMask?
-        if view.traitCollection.userInterfaceIdiom == .phone {
-            orientation = followsDeviceOrientation ? nil : preferredOrientation
-        } else {
-            orientation = windowCoversScreen ? .landscape : nil
-        }
+        let locksOrientation =
+            view.traitCollection.userInterfaceIdiom == .phone ? !followsDevice(in: scene) : windowCoversScreen
+        let orientation =
+            locksOrientation ? (view.traitCollection.userInterfaceIdiom == .phone ? preferredOrientation : .landscape) : nil
         if orientation != nil, restoredOrientation == nil {
             restoredOrientation = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         }
         let requested = SessionOrientation.update(scene, to: orientation) { [weak self] in
             self?.rotationRefused(in: scene)
+        }
+        if !locksOrientation, restoredOrientation != nil {
+            restoredOrientation = nil
+            UIDevice.current.endGeneratingDeviceOrientationNotifications()
+            if #available(iOS 16, *) {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: SessionOrientation.supportedOrientations(for: scene)))
+            }
         }
         let current = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
         awaitsRotation = (requested || awaitsRotation) && orientation.map { !$0.contains(current) } ?? false
@@ -225,7 +272,7 @@ enum SessionOrientation {
         if let scene, let locked = lockedScenes.object(forKey: scene) {
             return UIInterfaceOrientationMask(rawValue: locked.uintValue)
         }
-        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+        return .all
     }
 
     @discardableResult
