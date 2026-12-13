@@ -85,6 +85,27 @@ version_cmp() {
   printf '%s\n' 0
 }
 
+# Prints the nightly counter from metadata.json when present, otherwise empty.
+# Upstream now keeps the Apple build in "build" and the nightly counter in
+# "nightly"; the annotated nightly tag message is that counter. Older metadata
+# has no "nightly" field, and then the Apple build matched the annotation.
+read_nightly_counter() {
+  python3 - "$1" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+nightly = data.get("nightly")
+if nightly is None:
+    sys.stdout.write("\n")
+elif isinstance(nightly, bool) or not isinstance(nightly, int) or nightly < 1:
+    sys.exit("metadata nightly must be a positive integer")
+else:
+    sys.stdout.write(str(nightly) + "\n")
+PY
+}
+
 clear_upstream_refs() {
   local refs ref
   refs=$(git for-each-ref --format='%(refname)' refs/fork-upstream || true)
@@ -232,33 +253,44 @@ if git rev-parse --verify --quiet refs/fork-upstream/nightly >/dev/null; then
       rm -f "$meta_file"
       die "unreadable nightly metadata"
     fi
+    if ! nightly_counter=$(read_nightly_counter "$meta_file"); then
+      rm -f "$meta_file"
+      die "unreadable nightly counter in nightly metadata"
+    fi
     rm -f "$meta_file"
     {
       read -r nightly_meta_version
       read -r nightly_meta_build
     } <<< "$meta"
-    if [ "$nightly_meta_build" != "$annotation" ]; then
+    # The annotation is the nightly counter. That counter can move ahead of the
+    # Apple build when a nightly rebuilds only Windows or Android, so the macOS
+    # build number comes from metadata "build", not from the annotation.
+    if [ -n "$nightly_counter" ]; then
+      if [ "$nightly_counter" != "$annotation" ]; then
+        die "nightly metadata nightly $nightly_counter does not match tag annotation $annotation"
+      fi
+    elif [ "$nightly_meta_build" != "$annotation" ]; then
       die "nightly metadata build $nightly_meta_build does not match tag annotation $annotation"
     fi
     if ! is_dotted_version "$nightly_meta_version"; then
       die "nightly metadata version $nightly_meta_version is not a numeric version"
     fi
-    if [ "$((10#$annotation))" -lt "$((10#$release_build))" ]; then
-      die "nightly build $annotation is older than release build $release_build"
+    if [ "$((10#$nightly_meta_build))" -lt "$((10#$release_build))" ]; then
+      die "nightly build $nightly_meta_build is older than release build $release_build"
     fi
     cmp=$(version_cmp "$nightly_meta_version" "$marketing_version")
     if [ "$cmp" -lt 0 ]; then
       die "nightly metadata version $nightly_meta_version is older than the released version $marketing_version"
     fi
     nightly_sha=$nightly_commit
-    nightly_build=$annotation
+    nightly_build=$nightly_meta_build
     # Nightly commit is in the tree: follow upstream nightly marketing version.
     marketing_version=$nightly_meta_version
     marketing_version_source="upstream nightly metadata.json version ${nightly_meta_version} at ${nightly_commit}"
     ignored_nightly_marketing_version=""
-    if [ "$((10#$annotation))" -gt "$((10#$release_build))" ]; then
-      build_number=$annotation
-      build_number_source="upstream nightly tag annotation ${annotation} at ${nightly_commit}"
+    if [ "$((10#$nightly_meta_build))" -gt "$((10#$release_build))" ]; then
+      build_number=$nightly_meta_build
+      build_number_source="upstream nightly metadata.json build ${nightly_meta_build} at ${nightly_commit}"
     fi
   fi
 fi

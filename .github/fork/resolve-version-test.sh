@@ -111,7 +111,7 @@ assert_eq "unreleased tip release tag" "v1.0.6" "$release_tag"
 assert_eq "unreleased tip release commit" "$c6" "$release_sha"
 assert_eq "unreleased tip nightly commit" "$cn" "$nightly_sha"
 case $build_number_source in
-  "upstream nightly tag annotation 59 at $cn") ;;
+  "upstream nightly metadata.json build 59 at $cn") ;;
   *) fail "build source [$build_number_source]" ;;
 esac
 case $marketing_version_source in
@@ -329,14 +329,25 @@ assert_live_nightly() {
   } < "$tmp/nightly-fields"
   expected_marketing=$nightly_meta_version
   expected_ignored=""
-  if [ "$((10#$annotation))" -gt "$((10#$release_build))" ]; then
-    expected_build=$annotation
+  if [ "$((10#$nightly_meta_build))" -gt "$((10#$release_build))" ]; then
+    expected_build=$nightly_meta_build
   else
     expected_build=$release_build
   fi
-  assert_eq "$name nightly metadata build matches the tag annotation" "$annotation" "$nightly_meta_build"
+  nightly_counter=$(python3 - "$nightly_meta" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+value = data.get("nightly")
+print("" if value is None else value)
+PY
+)
+  if [ -n "$nightly_counter" ]; then
+    assert_eq "$name nightly metadata counter matches the tag annotation" "$annotation" "$nightly_counter"
+  else
+    assert_eq "$name nightly metadata build matches the tag annotation" "$annotation" "$nightly_meta_build"
+  fi
   assert_eq "$name nightly commit is the live nightly tag" "$nightly_commit" "$nightly_sha"
-  assert_eq "$name nightly build is the tag annotation" "$annotation" "$nightly_build"
+  assert_eq "$name nightly build is the Apple build in nightly metadata" "$nightly_meta_build" "$nightly_build"
   assert_eq "$name marketing version follows nightly metadata" "$expected_marketing" "$marketing_version"
   assert_eq "$name ignored nightly marketing version is empty" "$expected_ignored" "$ignored_nightly_marketing_version"
   assert_eq "$name build is the newest build in the tree" "$expected_build" "$build_number"
