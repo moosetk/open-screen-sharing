@@ -4,6 +4,7 @@ import SwiftUI
 @main
 enum OpenScreenSharingMain {
     static func main() {
+        CrashReporting.install()
         #if os(iOS)
         if #available(iOS 17, *) {
             MultiWindowApp.main()
@@ -106,7 +107,15 @@ struct MacApp: App {
         }
 
         WindowGroup(for: SessionRoute.self) { $route in
-            SessionWindow(route: route)
+            let session = SessionWindow(route: route)
+            // On scene or size constraint updates, SwiftUI's automatic behavior replaces .fullScreenPrimary with
+            // .fullScreenNone above normal window level, blocking toggleFullScreen(_:) even for exit
+            // (macOS 27.3 26C60, WindowBehaviorBridge.updateCollectionBehavior(window:) 0x19ba2ec44).
+            if #available(macOS 15, *) {
+                session.windowFullScreenBehavior(.enabled)
+            } else {
+                session
+            }
         }
         .defaultSize(width: 1280, height: 800)
     }
