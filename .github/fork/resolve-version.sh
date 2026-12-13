@@ -2,11 +2,11 @@
 # Resolves the marketing version and build number for the upstream source that
 # is actually contained in HEAD.
 #
-# Marketing version (CFBundleShortVersionString) is the `version` field of the
-# newest upstream GitHub release whose vX.Y.Z tag is an ancestor of that
-# commit. It is never incremented. Upstream's nightly metadata.json labels the
-# current tip with the next marketing version (latest release + 1) before that
-# version is tagged; that value is reported and not used.
+# Marketing version (CFBundleShortVersionString) follows upstream:
+#   - when the upstream `nightly` tag commit is contained in the tree, use the
+#     `version` field from that nightly's metadata.json (do not invent a version)
+#   - otherwise use the `version` field of the newest upstream GitHub release
+#     whose vX.Y.Z tag is an ancestor of the integrated commit
 #
 # Build number (CFBundleVersion) is the positive integer upstream published for
 # the newest build contained in the tree:
@@ -247,13 +247,15 @@ if git rev-parse --verify --quiet refs/fork-upstream/nightly >/dev/null; then
       die "nightly build $annotation is older than release build $release_build"
     fi
     cmp=$(version_cmp "$nightly_meta_version" "$marketing_version")
-    if [ "$cmp" -gt 0 ]; then
-      ignored_nightly_marketing_version=$nightly_meta_version
-    elif [ "$cmp" -lt 0 ]; then
+    if [ "$cmp" -lt 0 ]; then
       die "nightly metadata version $nightly_meta_version is older than the released version $marketing_version"
     fi
     nightly_sha=$nightly_commit
     nightly_build=$annotation
+    # Nightly commit is in the tree: follow upstream nightly marketing version.
+    marketing_version=$nightly_meta_version
+    marketing_version_source="upstream nightly metadata.json version ${nightly_meta_version} at ${nightly_commit}"
+    ignored_nightly_marketing_version=""
     if [ "$((10#$annotation))" -gt "$((10#$release_build))" ]; then
       build_number=$annotation
       build_number_source="upstream nightly tag annotation ${annotation} at ${nightly_commit}"
