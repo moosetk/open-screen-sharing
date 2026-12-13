@@ -90,7 +90,7 @@ nonisolated struct SessionMemory: Equatable, Sendable {
 
     @MainActor static var defaultUsesNativeTouch: Bool {
         #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad
+        UIDevice.current.userInterfaceIdiom == .pad || DeviceModel.identifier == "iPhone19,4"
         #else
         true
         #endif
@@ -156,7 +156,23 @@ final class SessionController: Identifiable {
         }
     }
     var isSystemPointerOverPicture = false
-    private(set) var isKeyboardVisible = false
+    var isKeyboardVisible = false
+    #if os(iOS)
+    var sessionGeometry = SessionGeometry()
+
+    var hasInputArea: Bool {
+        if sessionGeometry.division != nil { return sessionGeometry.horizontalFold != nil }
+        return mode.controls && sessionGeometry.size.height > sessionGeometry.size.width
+    }
+
+    var inputBarCommands: Set<SessionCommand> { hasInputArea ? [.keyboard, .quickInput] : [] }
+
+    var softwareKeyboard: SoftwareKeyboard?
+    var softwareKeyboardHeight: CGFloat = 0
+    #if DEBUG
+    var isComposing = false
+    #endif
+    #endif
     private(set) var usesHardwareKeyboard = false
     var stickyModifiers: Set<ModifierKey> = []
     private(set) var lockedModifiers: Set<ModifierKey> = []
@@ -612,6 +628,7 @@ final class SessionController: Identifiable {
             sink.setSceneInBackground(true)
         }
         self.keepsAlive = keepsAlive
+        transfers = []
         self.session = session
         self.sink = sink
         updateRemoteWakefulness()
@@ -1288,8 +1305,8 @@ final class SessionController: Identifiable {
             return
         }
         transfers.append(FileTransfer(id: id, direction: .download, name: name))
-        progress.cancellationHandler = { [weak self] in
-            Task { @MainActor in self?.session?.cancelTransfer(id) }
+        progress.cancellationHandler = { [weak session] in
+            Task { @MainActor in session?.cancelTransfer(id) }
         }
         promisedFiles[id] = PromisedFile(folder: folder, progress: progress, completion: completion)
     }
@@ -1409,6 +1426,7 @@ final class SessionController: Identifiable {
     }
 
     fileprivate func handleTransferFinished(id: Int64, name: String?, error: FileTransferError?) {
+        let promised = promisedFiles.removeValue(forKey: id)
         update(id) { transfer in
             if let name, !name.isEmpty { transfer.name = name }
             switch error {
@@ -1425,7 +1443,7 @@ final class SessionController: Identifiable {
             transfer.temporaryURLs.forEach { try? FileManager.default.removeItem(at: $0) }
             transfer.temporaryURLs = []
         }
-        if let promised = promisedFiles.removeValue(forKey: id) {
+        if let promised {
             if let error {
                 promised.completion(.failure(error))
             } else if let name, !name.isEmpty {
@@ -1658,17 +1676,6 @@ final class SessionController: Identifiable {
         wantsVirtualDisplay && capabilities.contains(.virtualDisplay)
     }
 
-    #if os(iOS)
-    var preferredOrientation: UIInterfaceOrientationMask? {
-        guard credentials != nil, credentialPrompt == nil else { return nil }
-        let followsWindow = wantsVirtualDisplay && (capabilities.isEmpty || capabilities.contains(.virtualDisplay))
-        if !followsWindow, imageSize.width > 0, imageSize.height > 0 {
-            return imageSize.width < imageSize.height ? .portrait : .landscape
-        }
-        return .landscape
-    }
-    #endif
-
     func displayAreaDidChange(_ area: CGSize, scale: CGFloat, screen: CGSize) {
         guard area.width > 0, area.height > 0 else { return }
         displayArea = area
@@ -1725,10 +1732,13 @@ final class SessionController: Identifiable {
         return true
     }
 
-    func pasteFromDevice() {
+    var canPasteText: Bool { isControlling && capabilities.contains(.clipboard) }
+    var canPasteImages: Bool { canPasteText && info.dialect == .apple }
+
+    func pasteFromDevice(_ suppliedContent: ClipboardContent? = nil) {
         guard isControlling else { return }
         commandTapPending = false
-        let content = ClipboardAccess.readClipboard().content
+        let content = suppliedContent ?? ClipboardAccess.readClipboard().content
         guard !content.isEmpty, sendClipboard(content, pasting: true) else { return }
         textCursorMayHaveMoved()
     }
@@ -1785,10 +1795,6 @@ final class SessionController: Identifiable {
 
     func toggleKeyboard() {
         setKeyboardVisible(!isKeyboardVisible)
-    }
-
-    func keyboardVisibilityDidChange(_ visible: Bool) {
-        isKeyboardVisible = visible
     }
 
     func setUsesHardwareKeyboard(_ uses: Bool) {
@@ -1856,18 +1862,18 @@ final class SessionController: Identifiable {
     func setNativeTouch(_ on: Bool) {
         guard on != isNativeTouchOn else { return }
         isNativeTouchOn = on
-        #if os(iOS)
-        if on {
-            if touchesNatively, !isSystemPointerOverPicture, !isPointerLocked {
-                hidePointerForTouch()
-            }
-        } else if isControlling, !remotePointerVisible {
-            remotePointerVisible = true
-            pipeline.setCursorPosition(pointerPosition, visible: true)
-        }
-        #endif
         rememberState()
     }
+
+    #if os(iOS)
+    func updatePointerForTouchMode() {
+        if touchesNatively {
+            if !isSystemPointerOverPicture, !isPointerLocked { hidePointerForTouch() }
+        } else if isControlling {
+            updateLocalPointer(to: screen?.lastNativeTap ?? pointerPosition)
+        }
+    }
+    #endif
 
     func setZoomMode(_ on: Bool) {
         guard on != isZoomModeOn else { return }
@@ -1886,12 +1892,18 @@ final class SessionController: Identifiable {
     }
 
 
-    func movePointer(to point: CGPoint) {
-        let clamped = clampToImage(point)
-        pointerPosition = clamped
+    private func updateLocalPointer(to point: CGPoint) {
+        #if os(iOS)
+        screen?.lastNativeTap = nil
+        #endif
+        pointerPosition = clampToImage(point)
         lastPointerMoveTime = CACurrentMediaTime()
         remotePointerVisible = true
-        pipeline.setCursorPosition(clamped, visible: true)
+        pipeline.setCursorPosition(pointerPosition, visible: true)
+    }
+
+    func movePointer(to point: CGPoint) {
+        updateLocalPointer(to: point)
         guard isControlling else {
             updateAssistCursor()
             return
@@ -1899,8 +1911,19 @@ final class SessionController: Identifiable {
         sendPointer(buttons: pointerButtons)
     }
 
+    var automaticallyUsesNativeTouch: Bool {
+        #if os(iOS)
+        hasInputArea || PointerLock.hasTrackpad
+        #else
+        false
+        #endif
+    }
+
     var touchesNatively: Bool {
-        isNativeTouchOn && capabilities.contains(.touch) && isControlling
+        #if os(iOS)
+        if isKeyboardVisible && !hasInputArea { return false }
+        #endif
+        return isControlling && capabilities.contains(.touch) && (automaticallyUsesNativeTouch || isNativeTouchOn)
     }
 
     func hidePointerForTouch() {
@@ -1996,12 +2019,17 @@ final class SessionController: Identifiable {
         guard isControlling else { return }
         textCursorMayHaveMoved()
         guard pointerButtons.isEmpty, nativeTouchIDs.isEmpty else { return }
-        if info.platform == .pc, pressedKeys.values.contains(where: { ModifierKey(keysym: $0.keysym) == .command }) {
-            commandTapPending = false
+        if info.platform == .pc {
             var modifiers = Set(pressedKeys.values.compactMap { ModifierKey(keysym: $0.keysym) })
-            modifiers.remove(.command)
-            modifiers.insert(.control)
-            setSentModifiers(modifiers)
+            let automatic = KeyShortcuts.shared.automaticMapping
+            if !automatic || modifiers.contains(.command) {
+                commandTapPending = false
+                if automatic {
+                    modifiers.remove(.command)
+                    modifiers.insert(.control)
+                }
+                setSentModifiers(modifiers)
+            }
         }
         pointerModifiers = stickyModifiers.subtracting(lockedModifiers).subtracting(pressedModifiers)
         stickyModifiers = []
@@ -2284,7 +2312,9 @@ final class SessionController: Identifiable {
         if info.platform == .pc {
             commandTapPending = false
             var modifiers = held
-            if let shortcut, let output = KeyTranslations.output(for: shortcut), let chord = output.chord(for: .pc) {
+            if !KeyShortcuts.shared.automaticMapping {
+                modifiers = Set(held.map { KeyShortcuts.shared[modifier: $0] })
+            } else if let shortcut, let output = KeyTranslations.output(for: shortcut), let chord = output.chord(for: .pc) {
                 modifiers = Set(chord.modifiers)
                 if output.key != shortcut.key { key = chord.key }
             }
@@ -2309,15 +2339,18 @@ final class SessionController: Identifiable {
     }
 
     private func pressModifier(_ key: MacKey, id: Int, tappable: Bool) {
-        pressedKeys[id] = key
-        guard info.platform == .pc, let modifier = ModifierKey(keysym: key.keysym) else {
+        guard info.platform == .pc, let source = ModifierKey(keysym: key.keysym) else {
+            pressedKeys[id] = key
             send(key, down: true)
             return
         }
+        let modifier = KeyShortcuts.shared.automaticMapping ? source : KeyShortcuts.shared[modifier: source]
+        let output = modifier == source ? key : MacKey(keysym: modifier.keysym + (key.keysym - source.keysym))
+        pressedKeys[id] = output
         commandTapPending = tappable && modifier == .command
         guard modifier != .command, sentModifiers[modifier] == nil else { return }
-        sentModifiers[modifier] = key
-        send(key, down: true)
+        sentModifiers[modifier] = output
+        send(output, down: true)
     }
 
     private func release(_ key: MacKey) {

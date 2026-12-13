@@ -47,6 +47,7 @@ struct SettingsView: View {
                         Label("Control", systemImage: "slider.horizontal.3")
                     }
                 }
+                CrashReportSection()
                 Section("About") {
                     Link(destination: Self.sourceCode) {
                         Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
@@ -128,15 +129,6 @@ private struct PictureSettingsView: View {
                     }
                 }
                 #if os(iOS)
-                if UIDevice.current.userInterfaceIdiom == .phone {
-                    Section {
-                        Toggle(isOn: Binding(get: { settings.followsDeviceOrientation }, set: { settings.followsDeviceOrientation = $0 })) {
-                            Label("Don’t Force Landscape", systemImage: "lock.rotation.open")
-                        }
-                    } footer: {
-                        Text("Lets the screen orientation follow the device instead of forcing landscape.")
-                    }
-                }
                 if SessionTabs.isOffered {
                     Section {
                         Toggle(isOn: Binding(get: { settings.usesTabBar }, set: { settings.usesTabBar = $0 })) {

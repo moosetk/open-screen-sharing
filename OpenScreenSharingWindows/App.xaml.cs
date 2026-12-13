@@ -71,6 +71,7 @@ public partial class ScreenSharingApp : Application
 
     public void Relaunch()
     {
+        CrashReports.Uninstall();
         AppInstance.GetCurrent().UnregisterKey();
         try
         {
@@ -78,7 +79,10 @@ public partial class ScreenSharingApp : Application
         }
         catch
         {
-            AppInstance.FindOrRegisterForKey(Program.InstanceKey);
+            if (AppInstance.FindOrRegisterForKey(Program.InstanceKey).IsCurrent)
+            {
+                CrashReports.Install();
+            }
             throw;
         }
         ExitApplication();
@@ -88,6 +92,7 @@ public partial class ScreenSharingApp : Application
     {
         try
         {
+            CrashReports.Uninstall();
             AppInstance.GetCurrent().UnregisterKey();
             SessionWindowManager.CloseAll();
             MainWindow?.Close();
@@ -119,9 +124,9 @@ public partial class ScreenSharingApp : Application
 
     private static void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
-        Program.AppendCrashLog(e.Message, e.Exception);
-        Trace.TraceError($"[app] unhandled exception: {e.Message} {e.Exception}");
         e.Handled = e.Exception?.HResult != LayoutCycleError;
+        Program.AppendCrashLog(e.Message, e.Exception, fatal: !e.Handled);
+        Trace.TraceError($"[app] unhandled exception: {e.Message} {e.Exception}");
     }
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)

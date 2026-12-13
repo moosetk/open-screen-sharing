@@ -13,10 +13,6 @@ final class ScreenWindowTracker {
     private(set) var fillsScreen = false
     private(set) var obstructions = ScreenObstructions()
     private var replacedMinimumSize: CGSize?
-    private var followsDeviceOrientation = false
-    private var preferredOrientation: UIInterfaceOrientationMask?
-    private var restoredOrientation: UIInterfaceOrientationMask?
-    private var awaitsRotation = false
 
     init(view: UIView, report: @escaping (_ area: CGSize, _ scale: CGFloat, _ screen: CGSize) -> Void) {
         self.view = view
@@ -109,11 +105,7 @@ final class ScreenWindowTracker {
         if obstructions != previousObstructions {
             view.setNeedsLayout()
         }
-        guard let scene, let area = screenArea?.size, area.width > 0, area.height > 0 else { return }
-        updateOrientation(scene)
-        let awaitsOrientation =
-            view.traitCollection.userInterfaceIdiom == .phone && !followsDevice(in: scene) && matchesWindow && preferredOrientation == nil
-        guard !awaitsRotation, !awaitsOrientation, !scene.isInteractivelyResizingCompat else {
+        guard let scene, !scene.isInteractivelyResizingCompat else {
             reportTask?.cancel()
             reportTask = nil
             return
@@ -124,18 +116,6 @@ final class ScreenWindowTracker {
             self.reportTask = nil
             self.reportArea()
         }
-    }
-
-    func setFollowsDeviceOrientation(_ follows: Bool) {
-        guard follows != followsDeviceOrientation else { return }
-        followsDeviceOrientation = follows
-        geometryDidChange()
-    }
-
-    func setPreferredOrientation(_ orientation: UIInterfaceOrientationMask?) {
-        guard orientation != preferredOrientation else { return }
-        preferredOrientation = orientation
-        geometryDidChange()
     }
 
     func setFillsScreen(_ fills: Bool) {
@@ -157,29 +137,10 @@ final class ScreenWindowTracker {
         reportTask = nil
         reportedArea = nil
         reportedScale = nil
-        awaitsRotation = false
         guard let scene else { return }
         if let replacedMinimumSize {
             scene.sizeRestrictions?.minimumSize = replacedMinimumSize
             self.replacedMinimumSize = nil
-        }
-        SessionOrientation.update(scene, to: nil)
-        if let restoredOrientation {
-            self.restoredOrientation = nil
-            let device = UIInterfaceOrientationMask(rawValue: 1 << UIDevice.current.orientation.rawValue)
-            UIDevice.current.endGeneratingDeviceOrientationNotifications()
-            if #available(iOS 16, *) {
-                let unlocked = SessionOrientation.supportedOrientations(for: scene)
-                if followsDevice(in: scene) {
-                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: unlocked))
-                } else {
-                    let supported: UIInterfaceOrientationMask =
-                        scene.traitCollection.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
-                    let target = supported.contains(device) ? device : restoredOrientation
-                    let current = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
-                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: target.contains(current) ? unlocked : target))
-                }
-            }
         }
         self.scene = nil
     }
@@ -212,104 +173,16 @@ final class ScreenWindowTracker {
         return (abs(size.width - screen.width) < 1 && abs(size.height - screen.height) < 1)
             || (abs(size.width - screen.height) < 1 && abs(size.height - screen.width) < 1)
     }
-
-    // SpringBoard does not rotate the iPhone Duo inner display for an app whose orientations cover one axis;
-    // it letterboxes the scene instead, while the app sees a normal rotation.
-    private func followsDevice(in scene: UIWindowScene) -> Bool {
-        guard !followsDeviceOrientation else { return true }
-        guard #available(iOS 27.1, *) else { return false }
-        return scene.windows.contains { !$0.reservedRegions(kind: .division, options: .includeInactive).isEmpty }
-    }
-
-    private func updateOrientation(_ scene: UIWindowScene) {
-        let locksOrientation =
-            view.traitCollection.userInterfaceIdiom == .phone ? !followsDevice(in: scene) : windowCoversScreen
-        let orientation =
-            locksOrientation ? (view.traitCollection.userInterfaceIdiom == .phone ? preferredOrientation : .landscape) : nil
-        if orientation != nil, restoredOrientation == nil {
-            restoredOrientation = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
-            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-        }
-        let requested = SessionOrientation.update(scene, to: orientation) { [weak self] in
-            self?.rotationRefused(in: scene)
-        }
-        if !locksOrientation, restoredOrientation != nil {
-            restoredOrientation = nil
-            UIDevice.current.endGeneratingDeviceOrientationNotifications()
-            if #available(iOS 16, *) {
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: SessionOrientation.supportedOrientations(for: scene)))
-            }
-        }
-        let current = UIInterfaceOrientationMask(rawValue: 1 << scene.interfaceOrientationCompat.rawValue)
-        awaitsRotation = (requested || awaitsRotation) && orientation.map { !$0.contains(current) } ?? false
-    }
-
-    private func rotationRefused(in scene: UIWindowScene) {
-        guard awaitsRotation, scene === self.scene else { return }
-        var responder = view.next
-        while let current = responder, !(current is UIViewController) {
-            responder = current.next
-        }
-        if #available(iOS 16, *), let transition = (responder as? UIViewController)?.transitionCoordinator,
-            transition.animate(alongsideTransition: nil, completion: { [weak self] _ in
-                guard let self, self.awaitsRotation, scene === self.scene else { return }
-                SessionOrientation.request(scene, to: SessionOrientation.supportedOrientations(for: scene)) { [weak self] in
-                    self?.rotationRefused(in: scene)
-                }
-            })
-        {
-            return
-        }
-        awaitsRotation = false
-        geometryDidChange()
-    }
-}
-
-enum SessionOrientation {
-    private static let lockedScenes = NSMapTable<UIWindowScene, NSNumber>.weakToStrongObjects()
-
-    static func supportedOrientations(for scene: UIWindowScene?) -> UIInterfaceOrientationMask {
-        if let scene, let locked = lockedScenes.object(forKey: scene) {
-            return UIInterfaceOrientationMask(rawValue: locked.uintValue)
-        }
-        return .all
-    }
-
-    @discardableResult
-    static func update(
-        _ scene: UIWindowScene, to orientation: UIInterfaceOrientationMask?, refused: @escaping @MainActor @Sendable () -> Void = {}
-    ) -> Bool {
-        guard lockedScenes.object(forKey: scene)?.uintValue != orientation?.rawValue else { return false }
-        if let orientation {
-            lockedScenes.setObject(NSNumber(value: orientation.rawValue), forKey: scene)
-        } else {
-            lockedScenes.removeObject(forKey: scene)
-        }
-        guard #available(iOS 16, *) else {
-            UIViewController.attemptRotationToDeviceOrientation()
-            return false
-        }
-        for window in scene.windows {
-            var controller = window.rootViewController
-            while let current = controller {
-                current.setNeedsUpdateOfSupportedInterfaceOrientations()
-                controller = current.presentedViewController
-            }
-        }
-        guard let orientation else { return false }
-        request(scene, to: orientation, refused: refused)
-        return true
-    }
-
-    @available(iOS 16, *)
-    static func request(_ scene: UIWindowScene, to orientation: UIInterfaceOrientationMask, refused: @escaping @MainActor @Sendable () -> Void) {
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientation)) { _ in
-            Task { @MainActor in refused() }
-        }
-    }
 }
 
 extension UIWindowScene {
+    // Duo uses 466×678 and 669×951 point canvases. The inner panel's native pixel size can differ from the canvas at 3x.
+    fileprivate var isDuoInnerDisplay: Bool {
+        guard DeviceModel.identifier == "iPhone19,4" else { return false }
+        let size = screen.bounds.size
+        return min(size.width, size.height) >= 600
+    }
+
     fileprivate var interfaceOrientationCompat: UIInterfaceOrientation {
         if #available(iOS 16, *) {
             effectiveGeometry.interfaceOrientation
@@ -329,7 +202,11 @@ extension UIWindowScene {
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        SessionOrientation.supportedOrientations(for: window?.windowScene)
+        // On iOS 27.1–27.3, -[UIApplication _supportedInterfaceOrientationsForWindow:] strips upside-down
+        // from .all on iPhone. With no app mask, -[UIViewController __supportedInterfaceOrientations] uses
+        // the hosting controller's own four orientations on the Duo inner display.
+        if #unavailable(iOS 27.4), window?.windowScene?.isDuoInnerDisplay == true { return [] }
+        return .all
     }
 }
 #endif

@@ -96,7 +96,8 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Build library
-        run: go run ./cmd/internal/build_libsharing -target macos
+        # Upstream migrated Libsharing to sing-ffi (Makefile `lib` target).
+        run: make lib TARGET=macos
       - name: Build app
         run: |-
           . build/version.env
