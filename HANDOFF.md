@@ -1,12 +1,12 @@
 # open-screen-sharing 交接
 
-更新于 2026-12-27 22:25（Asia/Shanghai）。
+更新于 2026-12-27 22:45（Asia/Shanghai）。
 
 ## 仓库与分支
 
 - Fork：https://github.com/moosetk/open-screen-sharing（默认分支 `main`）
 - 上游：https://github.com/nekohasekai/open-screen-sharing
-- 本次改 runner 标签之前，`main` 在 merge commit [`055361e7146936593dd2d3127764b709da1b767d`](https://github.com/moosetk/open-screen-sharing/commit/055361e7146936593dd2d3127764b709da1b767d)（[PR #21](https://github.com/moosetk/open-screen-sharing/pull/21)，同步上游 `5820d6e60806`）。
+- `main` 当前在 [`123132fa40d8c1dfb9d40b58b9b94aebb7e984ac`](https://github.com/moosetk/open-screen-sharing/commit/123132fa40d8c1dfb9d40b58b9b94aebb7e984ac)（`ci: run Apple jobs on the custom Mac Studio runner`）。其第一父提交是 merge commit [`055361e7146936593dd2d3127764b709da1b767d`](https://github.com/moosetk/open-screen-sharing/commit/055361e7146936593dd2d3127764b709da1b767d)（[PR #21](https://github.com/moosetk/open-screen-sharing/pull/21)，同步上游 `5820d6e60806`，显示版本 1.1.0）。
 - `fork-sync/*` 仍可由同步工作流按需新建，合入后应再删掉。
 
 ## Apple 编译 runner
@@ -22,7 +22,7 @@ Linux / ubuntu / Windows job 未改。签名、发布、版本逻辑未改。未
 
 上游 `build.yml` 仍写 `xcode-27`。同步合入后，Apple job 必须仍是 `moosetk-xcode-27`。说明见 `AGENTS.md` 与 `.github/fork/README.md`。
 
-对 `fork-sync/*` 候选分支做 `workflow_dispatch` 时，GitHub 读的是该分支上的 workflow。已存在的候选分支若仍写 `xcode-27`，需要从带新标签的 `main` 重建后再跑。
+对 `fork-sync/*` 候选分支做 `workflow_dispatch` 时，GitHub 读的是该分支上的 workflow。已存在的候选分支若仍写旧托管标签，需要先把带 `moosetk-xcode-27` 的 `main` 合进去，或从带新标签的 `main` 重建后再跑。
 
 ## 正式版
 
@@ -58,12 +58,12 @@ Linux / ubuntu / Windows job 未改。签名、发布、版本逻辑未改。未
 
 同步工作流需要仓库 secret `FORK_SYNC_TOKEN`，以便候选分支能包含上游对 `.github/workflows/` 的改动（[PR #6](https://github.com/moosetk/open-screen-sharing/pull/6)）。干净同步在版本解析与未签名构建通过后由 `merge` job 自动合入。
 
-`sync-upstream.sh` 发现远端已有同名候选分支就直接报 `exists` 并复用那个旧分支。要从新 `main` 重建，先删掉该 `fork-sync/*` 分支并关掉对应 PR，再跑一次 Fork - Sync upstream。
+`sync-upstream.sh` 发现远端已有同名候选分支就直接报 `exists` 并复用那个旧分支。要从新 `main` 重建，先删掉该 `fork-sync/*` 分支并关掉对应 PR，再跑一次 Fork - Sync upstream。本次为准备合并发版，按主人要求把当前 `origin/main` 合进已有候选分支，没有删分支重建。
 
 ## 进行中
 
-- 待处理的同步 PR：[#22](https://github.com/moosetk/open-screen-sharing/pull/22)（`fork-sync/upstream-88d401bcfc6d`，上游 tip `88d401bcfc6d` “Make laptop mode optional”）。该候选分支上的 Apple job 仍是 `xcode-27`。2026-12-27 对它做的 unsigned 构建曾排队；旧失败运行包括 [52119546168](https://github.com/moosetk/open-screen-sharing/actions/runs/52119546168)。本次 runner 改动只推到 `main`，没有改这条候选分支，也没有合并该 PR。
-- 定时 Fork - Sync upstream 近日失败，例如 [52020219801](https://github.com/moosetk/open-screen-sharing/actions/runs/52020219801)（约 50s）。下一步应在 `main` 已带 `moosetk-xcode-27` 之后，按上面的「先删旧候选再重建」处理 PR #22，让未签名构建落到 Mac Studio。
+- 待合并发版的同步 PR：[#22](https://github.com/moosetk/open-screen-sharing/pull/22)（`fork-sync/upstream-88d401bcfc6d`，上游 [v1.1.1](https://github.com/nekohasekai/open-screen-sharing/releases/tag/v1.1.1) / `88d401bcfc6d` “Make laptop mode optional”）。**未合并**。候选分支原先基于旧 `main` `055361e`，Apple job 仍写 `xcode-27`。已把当前 `origin/main`（含 `123132f` 的自定义 runner 标签）合进该分支，merge commit `6a297cf`，无冲突。合入后保留上游 1.1.1 与 Hardware Display / RDP 捏合 / `UNSIGNED_BUILD` 补丁。该分支上 `build.yml` 与 `fork-build-macos.yml` 的 Apple job 均为 `moosetk-xcode-27`。本地解析版本为 `1.1.1 (109)`。下一步由主人确认后，用 merge commit 把 PR #22 合入 `main`，再按现有方式打未签名 macOS 的 GitHub Release。不要 squash / rebase，不要自己创建 Release。
+- 定时 Fork - Sync upstream 近日失败，例如 [52020219801](https://github.com/moosetk/open-screen-sharing/actions/runs/52020219801)（约 50s）。旧 unsigned 构建失败运行包括 [52119546168](https://github.com/moosetk/open-screen-sharing/actions/runs/52119546168)。
 
 ## 不要做
 
