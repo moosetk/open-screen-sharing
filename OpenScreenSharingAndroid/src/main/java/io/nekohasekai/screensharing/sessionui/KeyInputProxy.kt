@@ -1,17 +1,13 @@
 package io.nekohasekai.screensharing.sessionui
 
 import android.graphics.Matrix
-import android.hardware.input.InputManager
 import android.icu.text.BreakIterator
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.Selection
 import android.text.SpannableStringBuilder
 import android.util.TypedValue
-import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
@@ -20,10 +16,14 @@ import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.inputmethod.EditorInfoCompat
+import io.nekohasekai.screensharing.app.InputDevices
 import io.nekohasekai.screensharing.session.SessionController
 import kotlin.math.max
 import kotlin.math.min
@@ -34,55 +34,43 @@ class KeyInputProxy(
 ) {
     private val density = view.resources.displayMetrics.density
     private val inputMethodManager = view.context.getSystemService(InputMethodManager::class.java)
-    private val inputManager = view.context.getSystemService(InputManager::class.java)
+    private val insetsController by lazy { WindowCompat.getInsetsController(view.context.findActivity().window, view) }
     private val document = SpannableStringBuilder()
     private val screenLocation = IntArray(2)
     private var typedText = ""
     private var batchDepth = 0
     private var isFirstResponder = false
     private var isImeVisible = false
-    private var isOnScreenKeyboardUp = false
+    var onScreenKeyboardHeight: Int by mutableIntStateOf(0)
+        private set
     private var monitorsCursor = false
     private var preImeEvent: KeyEvent? = null
     private var observedTree: ViewTreeObserver? = null
     private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { keyboardWillChangeFrame() }
-    private val keyboardListener = object : InputManager.InputDeviceListener {
-        override fun onInputDeviceAdded(deviceId: Int) {}
-
-        override fun onInputDeviceChanged(deviceId: Int) {}
-
-        override fun onInputDeviceRemoved(deviceId: Int) {
-            val connected = inputManager.inputDeviceIds.any { id ->
-                val device = inputManager.getInputDevice(id) ?: return@any false
-                !device.isVirtual && device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC
-            }
-            if (connected) return
-            controller.setUsesHardwareKeyboard(false)
-        }
+    private val keyboardReceiver = Runnable {
+        if (!InputDevices.hasKeyboard) controller.usesHardwareKeyboard = false
     }
 
     init {
         Selection.setSelection(document, 0)
-        if (Build.VERSION.SDK_INT >= 33) view.isAutoHandwritingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) view.isAutoHandwritingEnabled = false
         view.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
                     observedTree = view.viewTreeObserver.also { it.addOnGlobalLayoutListener(layoutListener) }
-                    inputManager.registerInputDeviceListener(keyboardListener, Handler(Looper.getMainLooper()))
+                    InputDevices.addReceiver(keyboardReceiver)
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
                     observedTree?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(layoutListener)
                     observedTree = null
-                    inputManager.unregisterInputDeviceListener(keyboardListener)
+                    InputDevices.removeReceiver(keyboardReceiver)
                     isImeVisible = false
                     if (isFirstResponder) resign()
                 }
             },
         )
     }
-
-    fun onCheckIsTextEditor(): Boolean = true
 
     fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
         batchDepth = 0
@@ -115,65 +103,50 @@ class KeyInputProxy(
         if (!view.isAttachedToWindow) return
         if (visible) {
             if (!isFirstResponder) becomeFirstResponder()
-            showSoftInput()
-            view.post { if (isFirstResponder && !isImeVisible) showSoftInput() }
+            insetsController.show(WindowInsetsCompat.Type.ime())
+            view.post { if (isFirstResponder && !isImeVisible) insetsController.show(WindowInsetsCompat.Type.ime()) }
         } else if (isFirstResponder) {
             resign()
-            val insetsController = insetsController()
-            if (insetsController != null) {
-                insetsController.hide(WindowInsetsCompat.Type.ime())
-            } else {
-                inputMethodManager.hideSoftInputFromWindow(view.windowToken, 0)
-            }
+            insetsController.hide(WindowInsetsCompat.Type.ime())
         }
     }
 
     fun onWindowFocusChanged(hasFocus: Boolean) {
         keyboardWillChangeFrame()
-        if (hasFocus && isFirstResponder && !isImeVisible) showSoftInput()
+        if (hasFocus && isFirstResponder && !isImeVisible) insetsController.show(WindowInsetsCompat.Type.ime())
     }
 
     private fun becomeFirstResponder() {
         isFirstResponder = true
         view.takeKeyFocus()
-        controller.keyboardVisibilityDidChange(true)
+        controller.isKeyboardVisible = true
     }
 
     private fun resign() {
         isFirstResponder = false
-        isOnScreenKeyboardUp = false
+        onScreenKeyboardHeight = 0
         dropTypedText()
         inputMethodManager.restartInput(view)
-        controller.keyboardVisibilityDidChange(false)
+        controller.isKeyboardVisible = false
     }
-
-    private fun showSoftInput() {
-        val insetsController = insetsController()
-        if (insetsController != null) {
-            insetsController.show(WindowInsetsCompat.Type.ime())
-        } else {
-            inputMethodManager.showSoftInput(view, 0)
-        }
-    }
-
-    private fun insetsController() = view.context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
 
     private fun keyboardWillChangeFrame() {
         val insets = ViewCompat.getRootWindowInsets(view) ?: return
         val visible = insets.isVisible(WindowInsetsCompat.Type.ime())
-        val height = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom - insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-        if (isFirstResponder) {
-            val isUp = visible && height > ON_SCREEN_KEYS_HEIGHT * density
-            if (isUp && !isOnScreenKeyboardUp) controller.setUsesHardwareKeyboard(false)
-            isOnScreenKeyboardUp = isUp
+        if (visible != isImeVisible) {
+            isImeVisible = visible
+            if (visible) {
+                if (!isFirstResponder && view.isFocused && view.hasWindowFocus()) becomeFirstResponder()
+            } else if (isFirstResponder && view.hasWindowFocus()) {
+                resign()
+            }
         }
-        if (visible == isImeVisible) return
-        isImeVisible = visible
-        if (visible) {
-            if (!isFirstResponder && view.isFocused && view.hasWindowFocus()) becomeFirstResponder()
-        } else if (isFirstResponder && view.hasWindowFocus()) {
-            resign()
-        }
+        if (!isFirstResponder) return
+        val bottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        val height = bottom - insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+        val isUp = visible && height > ON_SCREEN_KEYS_HEIGHT * density
+        if (isUp && onScreenKeyboardHeight == 0) controller.usesHardwareKeyboard = false
+        onScreenKeyboardHeight = if (isUp) bottom else 0
     }
 
     private val markedRange: IntRange?
@@ -195,7 +168,7 @@ class KeyInputProxy(
             }
             val characters = BreakIterator.getCharacterInstance()
             characters.setText(document.toString())
-            start = characters.preceding(start).takeIf { it != BreakIterator.DONE } ?: (start - 1)
+            start = characters.preceding(start)
         }
         if (marked != null) {
             start = max(start, marked.first)
@@ -241,13 +214,9 @@ class KeyInputProxy(
 
     fun forgetTypedText() {
         if (typedText.isEmpty()) return
-        if (markedRange != null) {
-            dropTypedText()
-            reportSelection()
-            return
-        }
+        val composing = markedRange != null
         dropTypedText()
-        inputMethodManager.restartInput(view)
+        if (composing) reportSelection() else inputMethodManager.restartInput(view)
     }
 
     private fun dropTypedText() {
@@ -281,7 +250,7 @@ class KeyInputProxy(
     }
 
     private fun updateCursorAnchorInfo() {
-        val point = view.surface.viewPoint(controller.pointerPosition)
+        val point = view.surface.viewPoint(controller.textInputPosition)
         val height = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, CARET_LINE_HEIGHT, view.resources.displayMetrics)
         view.getLocationOnScreen(screenLocation)
         val builder = CursorAnchorInfo.Builder()

@@ -5,14 +5,14 @@ nonisolated enum AppDirectory {
     #if os(macOS)
     #if UNSIGNED_BUILD
     // Without a team-signed app group entitlement macOS denies access to the group container.
-    static let group = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent(Bundle.main.bundleIdentifier!, isDirectory: true)
     #else
-    static let group = FileManager.default.containerURL(
+    static let support = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as! String)!
     #endif
     static let caches: URL = {
-        var caches = group.appendingPathComponent("Library/Caches", isDirectory: true)
+        var caches = support.appendingPathComponent("Library/Caches", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
             var values = URLResourceValues()
@@ -24,6 +24,7 @@ nonisolated enum AppDirectory {
         return caches
     }()
     #else
+    static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     static let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
     #endif
 

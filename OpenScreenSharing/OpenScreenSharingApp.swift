@@ -5,6 +5,7 @@ import SwiftUI
 enum OpenScreenSharingMain {
     static func main() {
         CrashReporting.install()
+        LibsharingLog.install()
         #if os(iOS)
         if #available(iOS 17, *) {
             MultiWindowApp.main()
@@ -87,6 +88,13 @@ struct MultiWindowApp: App {
         }
     }
 }
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        SessionOrientation.supportedOrientations(for: window?.windowScene)
+    }
+}
+
 #else
 struct MacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate

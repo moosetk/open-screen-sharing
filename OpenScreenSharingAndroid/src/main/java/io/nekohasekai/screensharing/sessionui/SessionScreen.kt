@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -35,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -65,9 +69,6 @@ import io.nekohasekai.screensharing.app.AlertHost
 import io.nekohasekai.screensharing.app.AppTheme
 import io.nekohasekai.screensharing.app.FormDialog
 import io.nekohasekai.screensharing.model.AppSettings
-import io.nekohasekai.screensharing.model.FloatingToolbarAnchor
-import io.nekohasekai.screensharing.model.FloatingToolbarPlacement
-import io.nekohasekai.screensharing.model.ToolbarLayout
 import io.nekohasekai.screensharing.session.ScreenPicture
 import io.nekohasekai.screensharing.session.SessionController
 import io.nekohasekai.screensharing.settings.QuickInputView
@@ -89,54 +90,73 @@ fun SessionScreen(
             .fillMaxSize()
             .background(Color.Black),
     ) {
+        val inputLayout = sessionInputLayout(controller, screenView?.keyInput)
+        val screenHeight = inputLayout?.screenHeight ?: maxHeight
+        val inputToolbar = inputLayout?.showsToolbar == true
         val itemSize = ToolbarLayout.itemSize
+        val obstructions = screenView?.obstructions ?: ScreenObstructions()
         val dock =
-            if (controller.pictureMatchesWindow) {
+            if (inputToolbar || controller.pictureMatchesWindow) {
                 null
             } else {
-                with(density) { ToolbarDock.of(controller.letterbox, ToolbarDock.barThickness.toPx(), ToolbarLayout.dockClearance.toPx()) }
+                with(density) { ToolbarDock.of(screenView?.letterbox, ToolbarDock.barThickness.toPx(), ToolbarLayout.dockClearance.toPx()) }
             }
         val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        val floatingInsets = WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.ime)
+        val floatingInsets =
+            WindowInsets.systemBars
+                .union(WindowInsets.captionBar)
+                .union(WindowInsets.ime)
+                .add(WindowInsets(bottom = if (inputLayout == null && controller.isKeyboardVisible) KEYBOARD_ACCESSORY_HEIGHT else 0.dp))
+                .union(WindowInsets(bottom = maxHeight - screenHeight))
         val closesToolbar = WindowInsets.captionBar.getTop(density) == 0
-        val insetLeft = floatingInsets.getLeft(density, layoutDirection)
-        val insetTop = floatingInsets.getTop(density)
-        val insetRight = floatingInsets.getRight(density, layoutDirection)
-        val insetBottom = floatingInsets.getBottom(density)
-        val extraBottomPx = if (controller.isKeyboardVisible) with(density) { 64.dp.roundToPx() } else 0
-        val floatingWidth = with(density) { (constraints.maxWidth - insetLeft - insetRight).toDp() }
-        val floatingHeight = with(density) { (constraints.maxHeight - insetTop - insetBottom).toDp() } - if (controller.isKeyboardVisible) 64.dp else 0.dp
-        val toolbarSlots =
-            if (dock != null) {
-                ToolbarLayout.capsuleSlots(with(density) { dock.length.toDp() }, itemSize)
-            } else {
+        val placement: FloatingToolbarPlacement?
+        val toolbarSlots: Int
+        if (inputToolbar) {
+            placement = null
+            val insets = safeInsets.getLeft(density, layoutDirection) + safeInsets.getRight(density, layoutDirection)
+            toolbarSlots = ToolbarLayout.capsuleSlots(maxWidth - with(density) { insets.toDp() }, itemSize)
+        } else if (dock != null) {
+            placement = null
+            toolbarSlots = ToolbarLayout.capsuleSlots(with(density) { dock.length.toDp() }, itemSize)
+        } else {
+            val insetLeft = floatingInsets.getLeft(density, layoutDirection)
+            val insetTop = floatingInsets.getTop(density)
+            val insetRight = floatingInsets.getRight(density, layoutDirection)
+            val insetBottom = floatingInsets.getBottom(density)
+            placement =
                 FloatingToolbarPlacement.of(
-                    width = floatingWidth,
-                    height = floatingHeight,
+                    width = with(density) { (constraints.maxWidth - insetLeft - insetRight).toDp() },
+                    height = with(density) { (constraints.maxHeight - insetTop - insetBottom).toDp() },
                     anchor = AppSettings.floatingToolbarAnchor,
                     itemWidth = itemSize,
                     closes = closesToolbar,
                     obstructions =
-                    FloatingToolbarAnchor.localObstructions(
-                        obstructions = controller.screenObstructions,
+                    FloatingToolbarGeometry.localObstructions(
+                        obstructions = obstructions,
                         density = density.density,
                         insetLeftPx = insetLeft,
                         insetTopPx = insetTop,
                         insetRightPx = insetRight,
-                        insetBottomPx = insetBottom + extraBottomPx,
+                        insetBottomPx = insetBottom,
                     ),
-                ).slots
-            }
+                )
+            toolbarSlots = placement.slots
+        }
         val plan = ToolbarLayout.layout(controller).plan(controller, toolbarSlots)
         val pointerLockAvailable = SessionCommand.PointerLock.isOffered(controller) && controller.canLockPointer
+        val docked = inputToolbar || dock != null
+        SideEffect {
+            controller.hasInputArea = inputLayout != null
+            controller.isToolbarDocked = docked
+        }
         val pointerLockPaused =
-            (controller.isToolbarVisible && !controller.isToolbarDocked) || controller.isZoomModeOn || !controller.isControlling ||
+            (controller.isToolbarVisible && !docked) || controller.isZoomModeOn || !controller.isControlling ||
                 controller.isKeyboardVisible || controller.picture == ScreenPicture.None || controller.isShowingResolution ||
                 controller.isCustomizingToolbar || controller.isEditingQuickInputs || controller.credentialPrompt != null ||
                 controller.alert != null
         val locksPointer =
             controller.isPointerLockOn && pointerLockAvailable && !pointerLockPaused && controller.pointerLockCanResume &&
-                (dock == null || controller.isSystemPointerOverPicture)
+                (!docked || controller.isSystemPointerOverPicture)
 
         val available by rememberUpdatedState(pointerLockAvailable)
         val paused by rememberUpdatedState(pointerLockPaused)
@@ -149,16 +169,12 @@ fun SessionScreen(
         LaunchedEffect(screenView, locksPointer) {
             screenView?.input?.setLocksPointer(locksPointer)
         }
-        val docked = dock != null
-        LaunchedEffect(docked) {
-            controller.isToolbarDocked = docked
-        }
         val resolutionAvailable = SessionCommand.Resolution.isOffered(controller) && SessionCommand.Resolution.isEnabled(controller)
         LaunchedEffect(resolutionAvailable) {
             if (!resolutionAvailable) controller.isShowingResolution = false
         }
 
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(screenHeight)) {
             RemoteScreen(controller, Modifier.fillMaxSize()) { view ->
                 screenView = view
                 onView(view)
@@ -172,13 +188,13 @@ fun SessionScreen(
         }
 
         if (AppSettings.showsDebugInfo && controller.phase.isActive) {
-            val obstructions = controller.debugInfoObstructions
+            val debugObstructions = screenView?.debugInfoObstructions
             DebugInfoView(
                 controller,
                 Modifier.layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                     val rtl = layoutDirection == LayoutDirection.Rtl
-                    val inset = obstructions?.topCornerInset(
+                    val inset = debugObstructions?.topCornerInset(
                         left = rtl,
                         area = Rect(0f, 0f, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
                         size = Size(placeable.width.toFloat(), placeable.height.toFloat()),
@@ -196,10 +212,11 @@ fun SessionScreen(
             val gestures = WindowInsets.systemGestures
             val left = gestures.getLeft(density, LayoutDirection.Ltr)
             val right = gestures.getRight(density, LayoutDirection.Ltr)
-            val height = min(constraints.maxHeight, with(density) { MAXIMUM_GESTURE_EXCLUSION.roundToPx() })
-            val top = (constraints.maxHeight - height) / 2
+            val screenPixels = with(density) { screenHeight.roundToPx() }
+            val height = min(screenPixels, with(density) { MAXIMUM_GESTURE_EXCLUSION.roundToPx() })
+            val top = (screenPixels - height) / 2
             val pictureLeft =
-                controller.letterbox
+                screenView?.letterbox
                     ?.left
                     ?.takeIf { it.width > 0 }
                     ?.right ?: 0f
@@ -210,14 +227,17 @@ fun SessionScreen(
                 GestureExclusion(IntRect(constraints.maxWidth - right, top, constraints.maxWidth, top + height))
             }
         }
-        FloatingToolbar(
-            controller,
-            plan,
-            dock,
-            closes = closesToolbar,
-            onClose = controller::close,
-        )
-        if (controller.isKeyboardVisible) {
+        if (dock != null) {
+            DockedToolbar(controller, plan, dock, closesToolbar, controller::close)
+        }
+        if (placement != null) {
+            FloatingToolbar(controller, plan, placement, floatingInsets, obstructions, closesToolbar, controller::close)
+        }
+        if (inputLayout != null) {
+            AppTheme(darkTheme = true) {
+                SessionInputArea(controller, screenView, inputLayout, plan, closesToolbar)
+            }
+        } else if (controller.isKeyboardVisible) {
             val view = screenView
             DisposableEffect(view) {
                 onDispose { view?.accessoryBarWindowTop = null }

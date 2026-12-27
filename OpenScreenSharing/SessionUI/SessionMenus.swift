@@ -66,6 +66,13 @@ struct QualityPicker: View {
     }
 }
 
+private extension VirtualDisplayResolutions.Option {
+    var title: String {
+        let value = percent.formatted(.percent)
+        return percent == 100 ? String(localized: "Native \(value)") : value
+    }
+}
+
 struct ResolutionOptions: View {
     let controller: SessionController
 
@@ -79,12 +86,12 @@ struct ResolutionOptions: View {
                     "Dynamic Resolution",
                     isOn: Binding(get: { controller.usesDynamicResolution }, set: { _ in controller.setUsesDynamicResolution(true) }))
             }
-            if controller.usesDynamicResolution {
+            if controller.usesDynamicResolution, let resolutions = controller.resolutions {
                 Section("Resolution") {
-                    ForEach(VirtualDisplayMode.resolutionScales, id: \.self) { scale in
+                    ForEach(resolutions.options.indices, id: \.self) { index in
                         Toggle(
-                            resolutionScaleTitle(scale),
-                            isOn: Binding(get: { controller.resolutionScale == scale }, set: { _ in controller.setResolutionScale(scale) }))
+                            resolutions.options[index].title,
+                            isOn: Binding(get: { index == resolutions.selectedIndex }, set: { _ in controller.selectResolution(at: index) }))
                     }
                 }
             }
@@ -92,16 +99,10 @@ struct ResolutionOptions: View {
     }
 }
 
-func resolutionScaleTitle(_ scale: Double) -> String {
-    scale == 1 ? String(localized: "Native") : String(localized: "\(scale.formatted(.number.precision(.fractionLength(0...2))))×")
-}
-
 struct ResolutionPanel: View {
     let controller: SessionController
 
-    @State private var draggedScale: Double?
-
-    private var scale: Double { draggedScale ?? controller.resolutionScale }
+    @State private var draggedIndex: Int?
 
     var body: some View {
         WithPerceptionTracking {
@@ -112,42 +113,52 @@ struct ResolutionPanel: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                if controller.usesDynamicResolution {
+                if controller.usesDynamicResolution, let resolutions = controller.resolutions {
+                    let lastIndex = resolutions.options.count - 1
+                    let index = min(draggedIndex ?? resolutions.selectedIndex, lastIndex)
+                    let title = resolutions.options[index].title
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Resolution")
                             Spacer()
-                            Text(resolutionScaleTitle(scale))
+                            Text(verbatim: title)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
                         Slider(
                             value: Binding(
-                                get: { scale },
+                                get: { Double(index) },
                                 set: { value in
-                                    if draggedScale != nil {
-                                        draggedScale = value
+                                    if draggedIndex != nil {
+                                        draggedIndex = Int(value)
                                     } else {
-                                        controller.setResolutionScale(value)
+                                        controller.selectResolution(at: Int(value))
                                     }
                                 }),
-                            in: VirtualDisplayMode.resolutionScaleRange,
-                            step: VirtualDisplayMode.resolutionScaleStep
+                            in: 0...Double(max(lastIndex, 1)),
+                            step: 1
                         ) {
                             Text("Resolution")
                         } onEditingChanged: { editing in
                             if editing {
-                                draggedScale = controller.resolutionScale
-                            } else if let draggedScale {
-                                self.draggedScale = nil
-                                controller.setResolutionScale(draggedScale)
+                                draggedIndex = resolutions.selectedIndex
+                            } else if let draggedIndex {
+                                self.draggedIndex = nil
+                                controller.selectResolution(at: min(draggedIndex, lastIndex))
                             }
                         }
-                        Text("Raising the resolution by scaling reduces sharpness and increases bandwidth use and picture latency.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        .labelsHidden()
+                        .accessibilityValue(Text(verbatim: title))
+                        HStack {
+                            Button("Larger Text") { controller.selectResolution(at: 0) }
+                            Spacer()
+                            Button("More Space") { controller.selectResolution(at: lastIndex) }
+                        }
+                        .buttonStyle(.plain)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     }
+                    .disabled(lastIndex == 0)
                 }
             }
             .font(.body)
@@ -221,23 +232,14 @@ struct FunctionKeyItems: View {
 
     var body: some View {
         WithPerceptionTracking {
-            KeyItems(controller: controller, keys: KeyShortcut.KeyGroup.functionKeys.keys(for: controller.mappingTarget))
-        }
-    }
-}
-
-private struct KeyItems: View {
-    let controller: SessionController
-    let keys: [KeyShortcut.NamedKey]
-
-    var body: some View {
-        ForEach(keys) { key in
-            WithPerceptionTracking {
-                if let output = key.output {
-                    Button {
-                        controller.typeKey(output)
-                    } label: {
-                        Text(verbatim: key.label(for: controller.mappingTarget))
+            ForEach(KeyShortcut.KeyGroup.functionKeys.keys(for: controller.mappingTarget)) { key in
+                WithPerceptionTracking {
+                    if let output = key.output {
+                        Button {
+                            controller.typeKey(output)
+                        } label: {
+                            Text(verbatim: key.label(for: controller.mappingTarget))
+                        }
                     }
                 }
             }
@@ -296,7 +298,7 @@ struct SessionMoreMenuContent: View {
             }
         }
         Section {
-            Button { controller.isCustomizingToolbar = true } label: { Label("Customize Toolbar…", systemImage: "slider.horizontal.3") }
+            CustomizeToolbarButton(controller: controller)
         }
     }
 
