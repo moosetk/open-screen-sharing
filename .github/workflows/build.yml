@@ -113,7 +113,7 @@ jobs:
   build_apple_library:
     name: Build Apple library (${{ matrix.artifact }})
     if: needs.calculate_version.outputs.apple_changed == 'true'
-    runs-on: xcode-27
+    runs-on: moosetk-xcode-27
     needs:
       - calculate_version
     strategy:
@@ -165,7 +165,7 @@ jobs:
   build_ios:
     name: Build iOS (App Store and TestFlight)
     if: needs.calculate_version.outputs.app_store == 'true'
-    runs-on: xcode-27
+    runs-on: moosetk-xcode-27
     needs:
       - calculate_version
       - build_apple_library
@@ -269,7 +269,7 @@ jobs:
         run: go run ./cmd/internal/app_store_connect publish_testflight "${{ needs.calculate_version.outputs.testflight_version }}" "${{ steps.testflight.outputs.project_version }}"
   build_ios_ipa:
     name: Build iOS (IPA)
-    runs-on: xcode-27
+    runs-on: moosetk-xcode-27
     needs:
       - calculate_version
       - build_apple_library
@@ -330,7 +330,7 @@ jobs:
   build_macos:
     name: Build macOS
     if: needs.calculate_version.outputs.developer_id == 'true'
-    runs-on: xcode-27
+    runs-on: moosetk-xcode-27
     needs:
       - calculate_version
       - build_apple_library
