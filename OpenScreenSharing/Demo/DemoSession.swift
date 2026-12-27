@@ -80,7 +80,7 @@ nonisolated final class DemoRemoteSession: RemoteSession, @unchecked Sendable {
         }
     }
 
-    func setVirtualDisplay(_ mode: VirtualDisplayMode, largestSide: Int) {
+    func setVirtualDisplay(_ mode: VirtualDisplayMode) {
         queue.async { [self] in
             requested = mode
             loading?.cancel()
@@ -96,10 +96,6 @@ nonisolated final class DemoRemoteSession: RemoteSession, @unchecked Sendable {
     }
 
     func startHighPerformance() {
-        startHighPerformanceWithConnection()
-    }
-
-    func startHighPerformanceWithConnection() {
         queue.async { [self] in
             highPerformanceStarted = true
             present()

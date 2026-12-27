@@ -34,12 +34,17 @@ export_ios:
 
 build_ios_ipa: lib archive_ios_ipa
 
+# Xcode writes a new timestamp and new random names into every Assets.car it compiles, so CI passes ASSETS_CAR
+# to keep shipping the same file until the assets change.
 archive_ios_ipa:
 	rm -rf build/OpenScreenSharing-Sideload.xcarchive build/Payload build/OpenScreenSharing.ipa
 	xcodebuild archive -skipMacroValidation $(XCODEBUILD_FLAGS) -scheme OpenScreenSharing -configuration Release -destination 'generic/platform=iOS' -archivePath build/OpenScreenSharing-Sideload.xcarchive \
 		CODE_SIGNING_ALLOWED=NO | xcbeautify
 	mkdir build/Payload
 	cp -R build/OpenScreenSharing-Sideload.xcarchive/Products/Applications/Screen\ Sharing.app build/Payload/
+ifdef ASSETS_CAR
+	if [ -f $(ASSETS_CAR) ]; then cp $(ASSETS_CAR) build/Payload/Screen\ Sharing.app/Assets.car; else cp build/Payload/Screen\ Sharing.app/Assets.car $(ASSETS_CAR); fi
+endif
 	cd build && zip -qry OpenScreenSharing.ipa Payload
 	rm -rf build/Payload
 
@@ -56,11 +61,11 @@ altstore_source:
 
 .PHONY: screenshots_ios
 screenshots_ios:
-	go run ./cmd/internal/screenshots $(SCREENSHOT_FLAGS)
+	go run ./cmd/internal/screenshots/ios $(SCREENSHOT_FLAGS)
 
 .PHONY: screenshots_android
 screenshots_android:
-	go run ./cmd/internal/screenshots_android $(SCREENSHOT_FLAGS)
+	go run ./cmd/internal/screenshots/android $(SCREENSHOT_FLAGS)
 
 build_macos:
 	xcodebuild build -skipMacroValidation -scheme OpenScreenSharing -configuration Debug -destination 'generic/platform=macOS' | xcbeautify | grep -A 10 -e "Build Succeeded" -e "BUILD FAILED" -e "❌"
@@ -147,7 +152,7 @@ $(addprefix build_windows_installer_,$(WINDOWS_ARCHES)): build_windows_installer
 	set -e; \
 	version="$${WINDOWS_VERSION:-$$(dotnet msbuild $(WINDOWS_PROJECT) -getProperty:Version | tr -d '\r')}"; \
 	rm -f build/OpenScreenSharing-$*-setup.exe; \
-	makensis -V2 -DVERSION=$$version -DBUILD_NUMBER=$(WINDOWS_BUILD_NUMBER) -DARCH=$* \
+	makensis -V2 -INPUTCHARSET UTF8 -DVERSION=$$version -DBUILD_NUMBER=$(WINDOWS_BUILD_NUMBER) -DARCH=$* \
 		-DSOURCE_DIR=../../build/OpenScreenSharing-windows-$* \
 		-DOUTPUT=../../build/OpenScreenSharing-$*-setup.exe \
 		OpenScreenSharingWindows/Installer/OpenScreenSharing.nsi

@@ -33,8 +33,7 @@ struct CredentialPrompt: Identifiable {
     var form: Form
     var username: String
     var remembers: Bool
-    var failed: Bool
-    var errorMessage = ""
+    var failure: SessionFailure?
     var server: ProbedServer
     var computerID: UUID?
     var allowsUnverifiedLogin: Bool
@@ -70,10 +69,6 @@ struct RemoteDragOffer {
     let image: CGImage?
 }
 
-nonisolated extension FileTransferError: LocalizedError {
-    var errorDescription: String? { message }
-}
-
 nonisolated struct SessionMemory: Equatable, Sendable {
     var quality = SessionQuality.adaptive
     var observes = false
@@ -90,7 +85,7 @@ nonisolated struct SessionMemory: Equatable, Sendable {
 
     @MainActor static var defaultUsesNativeTouch: Bool {
         #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad || DeviceModel.identifier == "iPhone19,4"
+        UIDevice.current.userInterfaceIdiom == .pad || DeviceModel.isDuo
         #else
         true
         #endif
@@ -132,7 +127,11 @@ final class SessionController: Identifiable {
     private(set) var picture = ScreenPicture.none
     private(set) var isVideo = false
     private(set) var usesDynamicResolution = true
-    private(set) var resolutionScale = VirtualDisplayMode.defaultResolutionScale
+    private(set) var resolutions: VirtualDisplayResolutions?
+    @PerceptionIgnored private var preferredResolutionScale = VirtualDisplayMode.defaultResolutionScale
+    @PerceptionIgnored private var pendingResolutionScale: Double?
+    @PerceptionIgnored private var resolutionTimeout: Task<Void, Never>?
+    @PerceptionIgnored private var hevcBands: Int?
     private(set) var hdrEnabled = false
     @PerceptionIgnored private var hdrPreference = false
     var displaySupportsHDR = false
@@ -160,9 +159,18 @@ final class SessionController: Identifiable {
     #if os(iOS)
     var sessionGeometry = SessionGeometry()
 
+    var preferredOrientation: UIInterfaceOrientationMask? {
+        guard credentials != nil, credentialPrompt == nil else { return nil }
+        return !offersResolution && imageSize.height > imageSize.width ? .portrait : .landscape
+    }
+
     var hasInputArea: Bool {
+        let settings = AppSettings.shared
+        guard settings.followsDeviceOrientation, settings.usesLaptopModeInPortrait,
+            sessionGeometry.size.height > sessionGeometry.size.width
+        else { return false }
         if sessionGeometry.division != nil { return sessionGeometry.horizontalFold != nil }
-        return mode.controls && sessionGeometry.size.height > sessionGeometry.size.width
+        return mode.controls
     }
 
     var inputBarCommands: Set<SessionCommand> { hasInputArea ? [.keyboard, .quickInput] : [] }
@@ -255,7 +263,6 @@ final class SessionController: Identifiable {
     @PerceptionIgnored private var displayArea = CGSize.zero
     @PerceptionIgnored private(set) var windowSize: CGSize?
     @PerceptionIgnored private var displayScale: CGFloat = 2
-    @PerceptionIgnored private var screenSize = CGSize.zero
     @PerceptionIgnored private var screenRefreshRate = 60
     private let virtualDisplayRequests = VirtualDisplayRequests()
     @PerceptionIgnored private(set) var sceneInBackground = false
@@ -312,7 +319,7 @@ final class SessionController: Identifiable {
         server = route.server
         device = route.model.map { DeviceInfo(model: $0, enclosureColor: "") }
         usesHighPerformance = route.remoteProtocol == .vnc && route.usesHighPerformance
-        windowSize = route.computerID.flatMap { store.stored($0) }?.memory.windowSize
+        windowSize = route.computerID.flatMap { store.computer($0) }?.memory.windowSize
         virtualDisplayRequests.onIdle = { [weak self] in self?.virtualDisplayDidSettle() }
         #if os(macOS)
         let workspace = NSWorkspace.shared.notificationCenter
@@ -343,10 +350,12 @@ final class SessionController: Identifiable {
     func start() {
         guard session == nil, probeTask == nil else { return }
         if case .failed(let failure) = phase, failure.kind == .drawingFailed { return }
-        let stored = computerID.flatMap { store.stored($0) }
+        let stored = computerID.flatMap { store.computer($0) }
         if let stored {
             restore(stored.memory)
-            device = device ?? stored.device
+            if device == nil, !stored.model.isEmpty {
+                device = DeviceInfo(model: stored.model, enclosureColor: stored.enclosureColor)
+            }
             usesHighPerformance = stored.usesHighPerformance
             keyboardSources = stored.keyboardSources.map(MacInputSource.init(id:))
             trustedFingerprint = stored.trustedFingerprint
@@ -357,7 +366,7 @@ final class SessionController: Identifiable {
         }
         networkConfiguration = stored?.networkConfiguration ?? NetworkConfiguration()
         let username = route.username ?? stored?.username ?? ""
-        let savedPassword = stored.flatMap { $0.username == username ? $0.password : nil }
+        let savedPassword = stored.flatMap { $0.authenticates && $0.username == username ? $0.password : nil }
         passwordUpdate = .keep
         usedSavedPassword = false
         if let credentials = route.credentials {
@@ -371,64 +380,46 @@ final class SessionController: Identifiable {
     }
 
     private func configuredEndpoints() -> [ComputerEndpoint] {
-        if let computerID, let computer = store.computer(computerID) {
-            return computer.endpoints
-        }
-        return [ComputerEndpoint(address: route.address, networkConfiguration: networkConfiguration)]
+        computerID.flatMap { store.computer($0) }?.endpoints ?? [ComputerEndpoint(address: route.address, networkConfiguration: networkConfiguration)]
     }
 
     private func askForCredentials(username: String, failure: SessionFailure? = nil) {
         phase = .connecting
         let endpoints = configuredEndpoints()
-        if let server, failure != nil || endpoints.count <= 1 {
-            if failure == nil, let first = endpoints.first {
-                activeAddress = first.address
-                networkConfiguration = first.networkConfiguration
-            }
-            presentCredentialPrompt(
-                for: server,
-                endpoint: ComputerEndpoint(address: activeAddress, networkConfiguration: networkConfiguration),
-                username: username,
-                failure: failure
-            )
-            return
-        }
-        if endpoints.count > 1 {
-            let remoteProtocol = route.remoteProtocol
-            let trusted = trustedFingerprint
-            probeTask = Task { [weak self] in
-                let result = await ServerProber.resolveRoute(
-                    endpoints: endpoints, remoteProtocol: remoteProtocol, trustedFingerprint: trusted)
-                guard let self, !Task.isCancelled else { return }
-                probeTask = nil
-                guard phase == .connecting else { return }
-                switch result {
-                case .success(let resolved):
-                    activeAddress = resolved.endpoint.address
-                    networkConfiguration = resolved.endpoint.networkConfiguration
-                    server = resolved.authentication
-                    presentCredentialPrompt(for: resolved.authentication, endpoint: resolved.endpoint, username: username, failure: failure)
-                case .failure(let probeFailure):
-                    phase = .failed(probeFailure)
-                }
+        guard let server, failure != nil || endpoints.count == 1 else {
+            resolveEndpoint(endpoints) { [weak self] endpoint, authentication in
+                self?.presentCredentialPrompt(for: authentication, endpoint: endpoint, username: username, failure: failure)
             }
             return
         }
-        let target = endpoints[0]
-        probeTask = Task { [weak self, route] in
-            let result = await ServerProber.probe(host: target.address.host, port: target.address.port, remoteProtocol: route.remoteProtocol)
+        if failure == nil {
+            activeAddress = endpoints[0].address
+            networkConfiguration = endpoints[0].networkConfiguration
+        }
+        presentCredentialPrompt(
+            for: server,
+            endpoint: ComputerEndpoint(address: activeAddress, networkConfiguration: networkConfiguration),
+            username: username,
+            failure: failure
+        )
+    }
+
+    private func resolveEndpoint(_ endpoints: [ComputerEndpoint], then body: @escaping (ComputerEndpoint, ServerAuthentication) -> Void) {
+        let remoteProtocol = route.remoteProtocol
+        let trustedFingerprint = trustedFingerprint
+        probeTask?.cancel()
+        probeTask = Task { [weak self] in
+            let result = await ServerProber.resolveRoute(endpoints: endpoints, remoteProtocol: remoteProtocol, trustedFingerprint: trustedFingerprint)
             guard let self, !Task.isCancelled else { return }
             probeTask = nil
-            guard phase == .connecting else { return }
             switch result {
-            case .success(let probed):
-                let resolved = ComputerEndpoint(address: probed.address, networkConfiguration: target.networkConfiguration)
-                activeAddress = resolved.address
-                networkConfiguration = resolved.networkConfiguration
-                self.server = probed.authentication
-                presentCredentialPrompt(for: probed.authentication, endpoint: resolved, username: username, failure: failure)
-            case .failure(let probeFailure):
-                phase = .failed(probeFailure)
+            case .success(let resolved):
+                activeAddress = resolved.endpoint.address
+                networkConfiguration = resolved.endpoint.networkConfiguration
+                server = resolved.authentication
+                body(resolved.endpoint, resolved.authentication)
+            case .failure(let failure):
+                handle(phase: .failed(failure))
             }
         }
     }
@@ -449,7 +440,7 @@ final class SessionController: Identifiable {
             return
         }
         credentialPrompt = CredentialPrompt(
-            form: form, username: username, remembers: usedSavedPassword, failed: failure != nil, errorMessage: failure?.message ?? "",
+            form: form, username: username, remembers: usedSavedPassword, failure: failure,
             server: ProbedServer(
                 address: endpoint.address, remoteProtocol: route.remoteProtocol, authentication: server, fingerprint: trustedFingerprint),
             computerID: computerID, allowsUnverifiedLogin: allowsUnverifiedLogin)
@@ -475,7 +466,7 @@ final class SessionController: Identifiable {
         mode = memory.observes ? .observe : .control
         clipboardSharing = memory.sharesClipboard
         usesDynamicResolution = memory.usesDynamicResolution
-        resolutionScale = memory.resolutionScale
+        preferredResolutionScale = memory.resolutionScale
         chosenDisplay = memory.display
         hdrPreference = memory.usesHDR
         hdrEnabled = memory.usesHDR && DecoderCapabilities.current.supportsHDR
@@ -492,7 +483,7 @@ final class SessionController: Identifiable {
             observes: mode == .observe,
             sharesClipboard: clipboardSharing,
             usesDynamicResolution: usesDynamicResolution,
-            resolutionScale: resolutionScale,
+            resolutionScale: preferredResolutionScale,
             display: chosenDisplay,
             usesHDR: hdrPreference,
             receivesAudio: receivesAudio,
@@ -550,21 +541,9 @@ final class SessionController: Identifiable {
 
     private func connect(with credentials: SessionCredentials, resolvedEndpoint: ComputerEndpoint? = nil) {
         self.credentials = credentials
-        var keepsAlive = false
-        var disablesUDP = false
-        var endpoints = [ComputerEndpoint(address: activeAddress, networkConfiguration: networkConfiguration)]
-        if let computerID, let computer = store.computer(computerID) {
-            endpoints = computer.endpoints
-            keepsAlive = computer.keepsAlive
-            disablesUDP = computer.disablesUDP
-            reversesScrolling = computer.reversesScrolling
-        }
-        if let resolvedEndpoint {
-            openSession(endpoint: resolvedEndpoint, credentials: credentials, keepsAlive: keepsAlive, disablesUDP: disablesUDP)
-            return
-        }
-        if endpoints.count <= 1 {
-            openSession(endpoint: endpoints[0], credentials: credentials, keepsAlive: keepsAlive, disablesUDP: disablesUDP)
+        let endpoints = configuredEndpoints()
+        if let endpoint = resolvedEndpoint ?? (endpoints.count == 1 ? endpoints[0] : nil) {
+            openSession(endpoint: endpoint, credentials: credentials)
             return
         }
         hasPicture = false
@@ -572,29 +551,19 @@ final class SessionController: Identifiable {
         if case .reconnecting = phase {} else {
             phase = .connecting
         }
-        let remoteProtocol = route.remoteProtocol
-        let trusted = allowsUnverifiedLogin ? "" : trustedFingerprint
-        probeTask?.cancel()
-        probeTask = Task { [weak self] in
-            let result = await ServerProber.resolveRoute(
-                endpoints: endpoints, remoteProtocol: remoteProtocol, trustedFingerprint: trusted)
-            guard let self, !Task.isCancelled else { return }
-            probeTask = nil
-            switch result {
-            case .success(let resolved):
-                server = resolved.authentication
-                openSession(endpoint: resolved.endpoint, credentials: credentials, keepsAlive: keepsAlive, disablesUDP: disablesUDP)
-            case .failure(let failure):
-                handle(phase: .failed(failure))
-            }
+        resolveEndpoint(endpoints) { [weak self] endpoint, _ in
+            self?.openSession(endpoint: endpoint, credentials: credentials)
         }
     }
 
-    private func openSession(
-        endpoint: ComputerEndpoint, credentials: SessionCredentials, keepsAlive: Bool, disablesUDP: Bool
-    ) {
+    private func openSession(endpoint: ComputerEndpoint, credentials: SessionCredentials) {
+        let computer = computerID.flatMap { store.computer($0) }
+        keepsAlive = computer?.keepsAlive ?? false
+        reversesScrolling = computer?.reversesScrolling ?? false
         activeAddress = endpoint.address
         networkConfiguration = endpoint.networkConfiguration
+        hevcBands = usesHighPerformance && !networkConfiguration.usesCoreDevice && DecoderCapabilities.current.supportsHEVC
+            ? networkConfiguration.bands : nil
         hdrEnabled = hdrPreference && DecoderCapabilities.current.supportsHDR && networkSupportsHDR
         highPerformanceStartPending = usesHighPerformance
         hasPicture = false
@@ -618,7 +587,7 @@ final class SessionController: Identifiable {
             awaitsVirtualDisplay: wantsVirtualDisplay,
             networkConfiguration: networkConfiguration,
             keepsAlive: keepsAlive,
-            disablesUDP: disablesUDP,
+            disablesUDP: computer?.disablesUDP ?? false,
             cacheName: computerID?.uuidString ?? ""
         )
         let sink = SessionEventSink(controller: self, pipeline: pipeline)
@@ -627,16 +596,12 @@ final class SessionController: Identifiable {
         if sceneInBackground {
             sink.setSceneInBackground(true)
         }
-        self.keepsAlive = keepsAlive
         transfers = []
         self.session = session
         self.sink = sink
         updateRemoteWakefulness()
-        virtualDisplayRequests.reset(widthMultiple: session.displayWidthMultiple, sizedByConnection: route.remoteProtocol == .rdp) {
-            [weak self, weak session] mode in
-            guard let self else { return }
-            session?.setVirtualDisplay(
-                mode, largestSide: VirtualDisplayMode.largestSide(onScreen: screenSize, screenScale: displayScale))
+        virtualDisplayRequests.reset(sizedByConnection: route.remoteProtocol == .rdp) { [weak session] mode in
+            session?.setVirtualDisplay(mode)
         }
         restoresDisplay = chosenDisplay != nil
         awaitsResolutionChange = false
@@ -653,7 +618,7 @@ final class SessionController: Identifiable {
         virtualDisplayRequests.open()
         requestVirtualDisplay()
         if usesHighPerformance {
-            session.startHighPerformanceWithConnection()
+            session.startHighPerformance()
         }
         session.connect()
     }
@@ -713,6 +678,9 @@ final class SessionController: Identifiable {
         microphoneFormat = nil
         updateMicrophone()
         sink?.detach()
+        resolutionTimeout?.cancel()
+        resolutionTimeout = nil
+        pendingResolutionScale = nil
         awaitsResolutionChange = false
         pipeline.holdPicture()
         session?.abort()
@@ -738,6 +706,7 @@ final class SessionController: Identifiable {
     func sceneDidEnterBackground() {
         guard !sceneInBackground else { return }
         sceneInBackground = true
+        resolutionTimeout?.cancel()
         activeWhenBackgrounded = phase.isActive
         captureThumbnail()
         releaseAllKeys()
@@ -772,6 +741,7 @@ final class SessionController: Identifiable {
         let restartsHighPerformance = restartsHighPerformanceOnReturn
         restartsHighPerformanceOnReturn = false
         if phase == .connected {
+            if pendingResolutionScale != nil { waitForResolutionChange() }
             if isVideo {
                 session?.requestKeyframe()
             } else {
@@ -875,7 +845,7 @@ final class SessionController: Identifiable {
                 teardown()
                 phase = .reconnecting(attempt: attempt)
                 reconnectTask?.cancel()
-                let delay = TimeInterval(min(1 << (attempt - 1), 8))
+                let delay = failure.retryAfter ?? TimeInterval(min(1 << (attempt - 1), 8))
                 reconnectTask = Task { [weak self] in
                     try? await Task.sleep(seconds: delay)
                     guard let self, !Task.isCancelled, case .reconnecting = self.phase else { return }
@@ -982,10 +952,27 @@ final class SessionController: Identifiable {
         }
     }
 
+    fileprivate func handle(videoFormat: VideoFormat) {
+        guard !networkConfiguration.usesCoreDevice else { return }
+        let bands = videoFormat.codec == .hevc ? videoFormat.bands : nil
+        guard bands != hevcBands else { return }
+        hevcBands = bands
+        requestVirtualDisplay(holdingPicture: true)
+    }
+
     private func handle(picture: ScreenPicture, width: Int, height: Int) {
         self.picture = picture
         if picture == .current {
             hasPicture = true
+            if let pendingResolutionScale, let mode = resolutions?.selected.mode,
+                mode.pixelWidth == width, mode.pixelHeight == height
+            {
+                resolutionTimeout?.cancel()
+                resolutionTimeout = nil
+                preferredResolutionScale = pendingResolutionScale
+                self.pendingResolutionScale = nil
+                rememberState()
+            }
         }
         let size = CGSize(width: width, height: height)
         guard size != imageSize else { return }
@@ -1040,6 +1027,11 @@ final class SessionController: Identifiable {
             return
         }
         guard usesHighPerformance else { return }
+        if failure.kind == .silent, pendingResolutionScale != nil {
+            revertResolutionChange()
+            restartHighPerformance()
+            return
+        }
         failHighPerformance(failure)
     }
 
@@ -1499,7 +1491,7 @@ final class SessionController: Identifiable {
     }
 
     var networkSupportsHDR: Bool {
-        networkConfiguration.chroma.pixelFormats(available: DecoderCapabilities.current.pixelFormats) & (1 << 5) != 0
+        networkConfiguration.chroma.pixelFormats(available: DecoderCapabilities.current.pixelFormats) & DecoderCapabilities.hdrPixelFormats != 0
     }
 
     var canUseHDR: Bool {
@@ -1515,6 +1507,10 @@ final class SessionController: Identifiable {
     }
 
     fileprivate func videoDecodingFailed(_ error: any Error, hdr: Bool) {
+        if pendingResolutionScale != nil {
+            revertResolutionChange()
+            return
+        }
         guard hdr, hdrEnabled else {
             failHighPerformance(MediaFailure(.undecodable, message: error.localizedDescription))
             return
@@ -1661,10 +1657,35 @@ final class SessionController: Identifiable {
         }
     }
 
-    func setResolutionScale(_ scale: Double) {
-        guard scale != resolutionScale else { return }
-        resolutionScale = scale
-        rememberState()
+    func selectResolution(at index: Int) {
+        guard let resolutions, resolutions.options.indices.contains(index) else { return }
+        let scale = index == 0 ? VirtualDisplayMode.defaultResolutionScale : resolutions.options[index].scale
+        guard scale != (pendingResolutionScale ?? preferredResolutionScale) else { return }
+        if usesHighPerformance, index != resolutions.selectedIndex || pendingResolutionScale != nil {
+            pendingResolutionScale = scale
+        } else {
+            pendingResolutionScale = nil
+            preferredResolutionScale = scale
+            rememberState()
+        }
+        requestVirtualDisplay(holdingPicture: true)
+    }
+
+    private func waitForResolutionChange() {
+        resolutionTimeout?.cancel()
+        resolutionTimeout = Task { [weak self] in
+            do {
+                try await Task.sleep(seconds: 5)
+            } catch { return }
+            guard let self, !Task.isCancelled, phase == .connected else { return }
+            revertResolutionChange()
+        }
+    }
+
+    private func revertResolutionChange() {
+        resolutionTimeout?.cancel()
+        resolutionTimeout = nil
+        pendingResolutionScale = nil
         requestVirtualDisplay(holdingPicture: true)
     }
 
@@ -1676,11 +1697,10 @@ final class SessionController: Identifiable {
         wantsVirtualDisplay && capabilities.contains(.virtualDisplay)
     }
 
-    func displayAreaDidChange(_ area: CGSize, scale: CGFloat, screen: CGSize) {
+    func displayAreaDidChange(_ area: CGSize, scale: CGFloat) {
         guard area.width > 0, area.height > 0 else { return }
         displayArea = area
         displayScale = scale
-        screenSize = screen
         requestVirtualDisplay(holdingPicture: true)
     }
 
@@ -1698,12 +1718,19 @@ final class SessionController: Identifiable {
 
     private func requestVirtualDisplay(holdingPicture: Bool = false) {
         guard virtualDisplayRequests.isOpening || phase == .connected && capabilities.contains(.virtualDisplay),
-            wantsVirtualDisplay,
-            let mode = VirtualDisplayMode(matching: displayArea, screenScale: displayScale, resolutionScale: resolutionScale)
+            wantsVirtualDisplay, let session,
+            let resolutions = VirtualDisplayResolutions(
+                area: displayArea, screenScale: displayScale, remoteProtocol: route.remoteProtocol,
+                widthMultiple: session.displayWidthMultiple, hevcBands: hevcBands,
+                preferredScale: pendingResolutionScale ?? preferredResolutionScale)
         else { return }
-        virtualDisplayRequests.request(mode)
+        self.resolutions = resolutions
+        virtualDisplayRequests.request(resolutions.selected.mode)
         if holdingPicture, phase == .connected, !virtualDisplayRequests.isIdle {
             awaitsResolutionChange = true
+        }
+        if pendingResolutionScale != nil, !sceneInBackground {
+            waitForResolutionChange()
         }
     }
 
@@ -2998,6 +3025,7 @@ nonisolated final class SessionEventSink: @unchecked Sendable {
     }
 
     func sessionVideoFormatChanged(_ format: VideoFormat) {
+        onMain { $0.handle(videoFormat: format) }
         decoder.setFormat(format)
         sessionVideoStarted()
     }
