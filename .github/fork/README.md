@@ -10,8 +10,10 @@ Fork-only files (keep them out of upstream merges' way):
   built sync PR into `main` automatically
 - `.github/workflows/fork-build-macos.yml` – unsigned macOS build, read-only token, no secrets
 
-Everything else is upstream code; `build.yml`, `release.yml` and `select_xcode.sh` are
-upstream's and are left untouched so merges stay clean.
+Everything else is upstream code. `release.yml` and `select_xcode.sh` stay as
+upstream wrote them. Apple jobs in `build.yml` use this fork's runner label
+`moosetk-xcode-27` (see Enabling); keep that label when resolving an upstream
+merge of `build.yml`.
 
 A temporary behavioral change sits in upstream code. Remove it when upstream fixes that
 case. Apple VNC is unchanged.
@@ -154,9 +156,11 @@ embeds the placeholders.
 - For the propose and merge steps: Settings › Actions › General › Workflow permissions ›
   enable "Allow GitHub Actions to create and approve pull requests". Without it the build still
   runs and the branch is pushed; open the PR and merge it by hand.
-- Runner: `xcode-27`, the same label upstream's `build.yml` uses. Check GitHub's
-  [Actions billing docs](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions)
-  for the current terms for this repository.
+- Runner: Apple / macOS / iOS compile jobs use the custom label `moosetk-xcode-27`
+  so they land on this fork's Mac Studio runner. Linux and Windows jobs stay on
+  `ubuntu-latest` and `windows-latest`. Upstream `build.yml` still writes
+  `xcode-27`; after an upstream merge, restore `moosetk-xcode-27` on every Apple
+  job in `build.yml` and in `.github/workflows/fork-build-macos.yml`.
 
 ## Upstream's own workflows in this fork
 
@@ -196,6 +200,7 @@ git push -u origin HEAD       # then open a PR to main
 Keep the patch's invariants (see `HARDWARE_DISPLAY_RESTORATION.md`): `wantsVirtualDisplay`
 requires `usesDynamicResolution`; the field is in `SessionMemory`, `SessionController` and
 `Computer`; the `restore-hardware-display` migration stays after upstream's migrations.
+Apple compile jobs keep `runs-on: moosetk-xcode-27`.
 Pushing a `cursor/**` branch runs the unsigned macOS build for it.
 
 Local dry run of the merge (does not push):

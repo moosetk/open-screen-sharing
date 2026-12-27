@@ -67,7 +67,7 @@ jobs:
   build:
     name: Build macOS app (unsigned)
     needs: version
-    runs-on: xcode-27
+    runs-on: moosetk-xcode-27
     timeout-minutes: 90
     permissions:
       contents: read
