@@ -161,6 +161,16 @@ embeds the placeholders.
   `ubuntu-latest` and `windows-latest`. Upstream `build.yml` still writes
   `xcode-27`; after an upstream merge, restore `moosetk-xcode-27` on every Apple
   job in `build.yml` and in `.github/workflows/fork-build-macos.yml`.
+- No `sudo` on that runner (owner decision, 2026-12-29): every job on `moosetk-xcode-27` must
+  run without `sudo`, including the scripts, actions and Makefile targets it calls. Skip the
+  `sudo` step there, or replace it with a rootless equivalent such as the `DEVELOPER_DIR`
+  approach of `.github/select_xcode.sh`. A shared Makefile target or script can branch on
+  `RUNNER_ENVIRONMENT=self-hosted`. Keep every such fork change when upstream is merged and
+  list it here; as of this decision none of these jobs calls `sudo`. Leave `sudo` on Linux and
+  GitHub-hosted runners alone (for example `sudo apt-get` in `build_windows_av`), and do not
+  change the runner configuration, `sudoers` or the Mac Studio's system settings to work around
+  this. `OpenScreenSharing/PackageScripts/postinstall` only runs when the installer package is
+  installed on a user's Mac, so its `sudo` is not part of any build job.
 
 ## Upstream's own workflows in this fork
 
@@ -200,7 +210,8 @@ git push -u origin HEAD       # then open a PR to main
 Keep the patch's invariants (see `HARDWARE_DISPLAY_RESTORATION.md`): `wantsVirtualDisplay`
 requires `usesDynamicResolution`; the field is in `SessionMemory`, `SessionController` and
 `Computer`; the `restore-hardware-display` migration stays after upstream's migrations.
-Apple compile jobs keep `runs-on: moosetk-xcode-27`.
+Apple compile jobs keep `runs-on: moosetk-xcode-27` and call no `sudo`, including through
+the scripts and Makefile targets they use.
 Pushing a `cursor/**` branch runs the unsigned macOS build for it.
 
 Local dry run of the merge (does not push):
