@@ -61,6 +61,7 @@
 - **Fork - Sync upstream**（`.github/workflows/fork-sync-upstream.yml`）：定时（每天 03:17 Asia/Shanghai）或手动，把上游 `main` 合并到新的 `fork-sync/*` 候选分支，跑未签名 macOS 构建，并开 PR 到本仓库 `main`。Owner 已于 2026-12-07 决定：上游合并无冲突、版本解析与未签名 macOS 构建都通过、且 GitHub 判定可合并时，该工作流用 **merge commit** 自动把 sync PR 合入 `main` 并删掉候选分支。冲突、构建/版本测试失败或不可合并时保持原有行为：只开或更新 PR，`main` 原样不动，工作流标红等人处理。自动合并只用已有的仓库 secret `FORK_SYNC_TOKEN`；该工作流只有 schedule 与手动触发，合并进 `main` 不会把它再触发一遍（上游 `Build` 工作流继续保持在仓库设置里禁用）。
 - **Fork - Build macOS (unsigned)**（`.github/workflows/fork-build-macos.yml`）：构建未签名、未公证的 ad-hoc macOS 应用；推送到 `cursor/**` 也会触发。制品只保留 1 天。
 - Apple / macOS / iOS 编译 job 的 runner 标签是自定义的 `moosetk-xcode-27`，用来分给本 fork 的 Mac Studio。不要改回 GitHub 托管标签 `xcode-27`、`macos-latest`、`macos-15`、`macos-26` 等。Linux、Windows、ubuntu job 保持原样。上游同步若改了 `build.yml`，合入后 Apple job 仍须是 `runs-on: moosetk-xcode-27`。
+- 跑在 `moosetk-xcode-27` 上的 job 一律跳过 `sudo`（Owner 于 2026-12-29 决定），范围包括它们调用的脚本、action 和 Makefile 目标：在自托管 runner 上跳过该步，或改成不需要 root 的做法。上游同步带来 `sudo` 时同样处理，并保留已有的跳过改动。Linux 和 GitHub 托管 runner 上的 `sudo` 不要改，也不要为此改 runner 配置、`sudoers` 或 Mac Studio 系统设置。详见 `.github/fork/README.md`。
 - 上游自带的 **Build** 工作流应保持在仓库 Actions 设置里禁用（这是仓库设置，不是文件改动，这样上游同步不会为此冲突）。不要重新启用以避免跑完整官方矩阵。
 - 上游自带的 **Release** 工作流依赖已签名的 `nightly` 资产，本 fork 没有对应的 Apple 正式签名包。不要用它来发本 fork 的版；需要发版时由用户明确要求后，按当前方式打 GitHub Release（未签名 macOS 包）。
 
